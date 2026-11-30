@@ -12,9 +12,13 @@ from fastapi.testclient import TestClient
 from ad_collector import collect_winning_ads
 from config import COD_DISCOVERY_SIGNALS, Settings
 from tyver_client import (
+    build_cod_expansion_specs,
     discover_winning_ads,
     estimate_ad_spend_usd,
+    extract_registrable_root_domain,
+    fetch_crtsh_subdomains,
     fetch_tyver_creatives,
+    fetch_tyver_creatives_paginated,
     fetch_tyver_quota,
     is_ecom_store_candidate,
     validate_cross_advertiser_demand,
@@ -512,6 +516,46 @@ class TestTyverClient(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(res["items"][0]["is_dropship_url"])
         self.assertFalse(is_ecom_store_candidate({"landing_url": "https://shop.ua/postilni/filter/"}))
         self.assertFalse(is_ecom_store_candidate({"landing_url": "https://site.ua/item", "title": "3D-друк з нуля за 5 днів"}))
+
+    async def test_cursor_pagination_root_domain_crtsh_and_expansion_specs(self) -> None:
+        self.assertEqual(extract_registrable_root_domain("https://massgun.domely.com.ua/"), "domely.com.ua")
+        self.assertEqual(extract_registrable_root_domain("https://www.zario.space/legs"), "zario.space")
+        self.assertEqual(extract_registrable_root_domain("ikorkaa.website"), "ikorkaa.website")
+
+        seen_cursors: list[str] = []
+
+        def tyver_handler(request: httpx.Request) -> httpx.Response:
+            qs = parse_qs(urlparse(str(request.url)).query)
+            cur = (qs.get("cursor") or [""])[0]
+            seen_cursors.append(cur)
+            if not cur:
+                return httpx.Response(200, json={"data": {"items": [{"provider_id": "p1", "target_url": "https://a.shop/"}], "cursor": "c2", "total": 2}})
+            return httpx.Response(200, json={"data": {"items": [{"provider_id": "p2", "target_url": "https://b.website/"}], "cursor": None, "total": 2}})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(tyver_handler)) as client:
+            paged = await fetch_tyver_creatives_paginated("tyv_abc", max_pages=3, countries=["UA"], client=client)
+        self.assertTrue(paged["ok"])
+        self.assertEqual(seen_cursors, ["", "c2"])
+        self.assertEqual([it["id"] for it in paged["items"]], ["p1", "p2"])
+
+        def crt_handler(request: httpx.Request) -> httpx.Response:
+            if "domely.com.ua" in str(request.url):
+                return httpx.Response(200, json=[
+                    {"name_value": "*.domely.com.ua\ncook.domely.com.ua\nwww.massgun.domely.com.ua"},
+                    {"name_value": "cook.domely.com.ua\nfaucet.domely.com.ua"},
+                ])
+            return httpx.Response(504, text="timeout")
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(crt_handler)) as client:
+            subs = await fetch_crtsh_subdomains("https://massgun.domely.com.ua/", client=client)
+            err_subs = await fetch_crtsh_subdomains("zario.space", client=client)
+        self.assertEqual(subs, ["cook.domely.com.ua", "faucet.domely.com.ua", "massgun.domely.com.ua"])
+        self.assertEqual(err_subs, [])
+
+        specs = build_cod_expansion_specs(["https://massgun.domely.com.ua/", "https://ikornik.fun/"])
+        in_links = [sp[2] for sp in specs if sp[2]]
+        for expected in ("fbpixel", ".website", ".fun", ".shop", "domely.com.ua", "ikornik.fun"):
+            self.assertIn(expected, in_links)
 
 
 class TestTyverWebEndpoints(unittest.TestCase):

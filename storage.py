@@ -48,6 +48,34 @@ CREATE TABLE IF NOT EXISTS yml_feeds (
     last_count INTEGER NOT NULL DEFAULT 0,
     added_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS cod_sites (
+    domain TEXT PRIMARY KEY,
+    root_domain TEXT NOT NULL DEFAULT '',
+    tld TEXT NOT NULL DEFAULT '',
+    landing_url TEXT NOT NULL DEFAULT '',
+    ad_count INTEGER NOT NULL DEFAULT 0,
+    max_active_days INTEGER NOT NULL DEFAULT 0,
+    sample_ad_url TEXT NOT NULL DEFAULT '',
+    sample_ad_title TEXT NOT NULL DEFAULT '',
+    fb_pixel TEXT NOT NULL DEFAULT '',
+    source_query TEXT NOT NULL DEFAULT '',
+    is_cod_lander INTEGER NOT NULL DEFAULT 0,
+    cod_score INTEGER NOT NULL DEFAULT 0,
+    cod_signals TEXT NOT NULL DEFAULT '[]',
+    title TEXT NOT NULL DEFAULT '',
+    price REAL,
+    currency TEXT NOT NULL DEFAULT '',
+    image_url TEXT NOT NULL DEFAULT '',
+    probe_status TEXT NOT NULL DEFAULT 'unprobed',
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    est_spend_14d_usd REAL NOT NULL DEFAULT 0.0,
+    est_spend_total_usd REAL NOT NULL DEFAULT 0.0
+);
+
+CREATE INDEX IF NOT EXISTS idx_cod_sites_rank
+    ON cod_sites (root_domain, cod_score DESC, ad_count DESC);
 """
 
 
@@ -408,3 +436,224 @@ def delete_yml_feed(db_path: str | Path, url: str) -> bool:
     with _connect(db_path) as conn:
         cur = conn.execute("DELETE FROM yml_feeds WHERE url = ?", ((url or "").strip(),))
         return cur.rowcount > 0
+
+
+_DEFAULT_DB_PATH = "output/tovarspy.db"
+
+
+def _row_to_cod_site(row: sqlite3.Row) -> dict[str, Any]:
+    raw_signals = row["cod_signals"] or "[]"
+    try:
+        signals = json.loads(raw_signals) if isinstance(raw_signals, str) else list(raw_signals)
+    except ValueError:
+        signals = []
+    return {
+        "domain": row["domain"],
+        "root_domain": row["root_domain"],
+        "tld": row["tld"],
+        "landing_url": row["landing_url"],
+        "ad_count": int(row["ad_count"] or 0),
+        "max_active_days": int(row["max_active_days"] or 0),
+        "sample_ad_url": row["sample_ad_url"],
+        "sample_ad_title": row["sample_ad_title"],
+        "fb_pixel": row["fb_pixel"],
+        "source_query": row["source_query"],
+        "is_cod_lander": bool(row["is_cod_lander"]),
+        "cod_score": int(row["cod_score"] or 0),
+        "cod_signals": signals,
+        "title": row["title"],
+        "price": row["price"],
+        "currency": row["currency"],
+        "image_url": row["image_url"],
+        "probe_status": row["probe_status"],
+        "first_seen_at": row["first_seen_at"],
+        "last_seen_at": row["last_seen_at"],
+        "est_spend_14d_usd": float(row["est_spend_14d_usd"] or 0.0),
+        "est_spend_total_usd": float(row["est_spend_total_usd"] or 0.0),
+    }
+
+
+def upsert_cod_site(site: dict[str, Any], db_path: Optional[str | Path] = None) -> dict[str, Any]:
+    """Insert or merge a discovered COD dropship landing page into the persistent SQLite catalog."""
+    target_db = db_path or _DEFAULT_DB_PATH
+    domain = str(site.get("domain") or "").strip().lower()
+    if not domain:
+        raise ValueError("cod_sites entry requires non-empty 'domain'")
+    init_db(target_db)
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    raw_sig = site.get("cod_signals")
+    if isinstance(raw_sig, list):
+        sig_list = [str(s) for s in raw_sig if str(s).strip()]
+    elif isinstance(raw_sig, str) and raw_sig.strip():
+        try:
+            sig_list = json.loads(raw_sig)
+        except ValueError:
+            sig_list = [raw_sig.strip()]
+    else:
+        sig_list = []
+
+    with _connect(target_db) as conn:
+        existing = conn.execute("SELECT * FROM cod_sites WHERE domain = ?", (domain,)).fetchone()
+        if existing is not None:
+            old = _row_to_cod_site(existing)
+            first_seen = old["first_seen_at"]
+            root_domain = str(site.get("root_domain") or "").strip() or old["root_domain"]
+            tld = str(site.get("tld") or "").strip() or old["tld"]
+            landing_url = str(site.get("landing_url") or "").strip() or old["landing_url"]
+            ad_count = max(old["ad_count"], int(site.get("ad_count") or 0))
+            max_active_days = max(old["max_active_days"], int(site.get("max_active_days") or 0))
+            sample_ad_url = str(site.get("sample_ad_url") or "").strip() or old["sample_ad_url"]
+            sample_ad_title = str(site.get("sample_ad_title") or "").strip() or old["sample_ad_title"]
+            fb_pixel = str(site.get("fb_pixel") or "").strip() or old["fb_pixel"]
+            source_query = str(site.get("source_query") or "").strip() or old["source_query"]
+            new_probe = str(site.get("probe_status") or "").strip()
+            if new_probe and new_probe != "unprobed":
+                probe_status = new_probe
+                is_cod = bool(site.get("is_cod_lander"))
+                cod_score = int(site.get("cod_score") or 0) if is_cod else old["cod_score"]
+                merged_signals = sig_list or old["cod_signals"]
+            else:
+                probe_status = old["probe_status"]
+                is_cod = old["is_cod_lander"] or bool(site.get("is_cod_lander"))
+                cod_score = max(old["cod_score"], int(site.get("cod_score") or 0))
+                merged_signals = sig_list or old["cod_signals"]
+            title = str(site.get("title") or "").strip() or old["title"]
+            price = site.get("price") if site.get("price") is not None else old["price"]
+            currency = str(site.get("currency") or "").strip() or old["currency"]
+            image_url = str(site.get("image_url") or "").strip() or old["image_url"]
+            spend_14d = max(old["est_spend_14d_usd"], float(site.get("est_spend_14d_usd") or 0.0))
+            spend_total = max(old["est_spend_total_usd"], float(site.get("est_spend_total_usd") or 0.0))
+        else:
+            first_seen = str(site.get("first_seen_at") or now_iso)
+            root_domain = str(site.get("root_domain") or "").strip()
+            tld = str(site.get("tld") or "").strip()
+            landing_url = str(site.get("landing_url") or f"https://{domain}").strip()
+            ad_count = max(0, int(site.get("ad_count") or 0))
+            max_active_days = max(0, int(site.get("max_active_days") or 0))
+            sample_ad_url = str(site.get("sample_ad_url") or "").strip()
+            sample_ad_title = str(site.get("sample_ad_title") or "").strip()
+            fb_pixel = str(site.get("fb_pixel") or "").strip()
+            source_query = str(site.get("source_query") or "").strip()
+            probe_status = str(site.get("probe_status") or "unprobed").strip() or "unprobed"
+            is_cod = bool(site.get("is_cod_lander"))
+            cod_score = int(site.get("cod_score") or 0)
+            merged_signals = sig_list
+            title = str(site.get("title") or "").strip()
+            price = site.get("price")
+            currency = str(site.get("currency") or "").strip()
+            image_url = str(site.get("image_url") or "").strip()
+            spend_14d = float(site.get("est_spend_14d_usd") or 0.0)
+            spend_total = float(site.get("est_spend_total_usd") or 0.0)
+
+        signals_json = json.dumps(merged_signals, ensure_ascii=False)
+        conn.execute(
+            """
+            INSERT INTO cod_sites (
+                domain, root_domain, tld, landing_url, ad_count, max_active_days,
+                sample_ad_url, sample_ad_title, fb_pixel, source_query,
+                is_cod_lander, cod_score, cod_signals, title, price, currency,
+                image_url, probe_status, first_seen_at, last_seen_at,
+                est_spend_14d_usd, est_spend_total_usd
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(domain) DO UPDATE SET
+                root_domain = excluded.root_domain,
+                tld = excluded.tld,
+                landing_url = excluded.landing_url,
+                ad_count = excluded.ad_count,
+                max_active_days = excluded.max_active_days,
+                sample_ad_url = excluded.sample_ad_url,
+                sample_ad_title = excluded.sample_ad_title,
+                fb_pixel = excluded.fb_pixel,
+                source_query = excluded.source_query,
+                is_cod_lander = excluded.is_cod_lander,
+                cod_score = excluded.cod_score,
+                cod_signals = excluded.cod_signals,
+                title = excluded.title,
+                price = excluded.price,
+                currency = excluded.currency,
+                image_url = excluded.image_url,
+                probe_status = excluded.probe_status,
+                last_seen_at = excluded.last_seen_at,
+                est_spend_14d_usd = excluded.est_spend_14d_usd,
+                est_spend_total_usd = excluded.est_spend_total_usd
+            """,
+            (
+                domain, root_domain, tld, landing_url, ad_count, max_active_days,
+                sample_ad_url, sample_ad_title, fb_pixel, source_query,
+                1 if is_cod else 0, cod_score, signals_json, title, price, currency,
+                image_url, probe_status, first_seen, now_iso, spend_14d, spend_total,
+            ),
+        )
+        saved = conn.execute("SELECT * FROM cod_sites WHERE domain = ?", (domain,)).fetchone()
+    return _row_to_cod_site(saved)
+
+
+def list_cod_sites(
+    db_path: Optional[str | Path] = None,
+    search: str = "",
+    tld: str = "",
+    cod_only: bool = False,
+    limit: int = 500,
+) -> list[dict[str, Any]]:
+    """Query discovered COD websites from SQLite ordered by COD quality, spend & ad scale."""
+    target_db = db_path or _DEFAULT_DB_PATH
+    init_db(target_db)
+    clauses: list[str] = []
+    params: list[Any] = []
+    if cod_only:
+        clauses.append("is_cod_lander = 1")
+    clean_tld = (tld or "").strip().lower()
+    if clean_tld:
+        if not clean_tld.startswith("."):
+            clean_tld = f".{clean_tld}"
+        clauses.append("LOWER(tld) = ?")
+        params.append(clean_tld)
+    clean_search = (search or "").strip().lower()
+    if clean_search:
+        like = f"%{clean_search}%"
+        clauses.append(
+            "(LOWER(domain) LIKE ? OR LOWER(root_domain) LIKE ? OR LOWER(title) LIKE ? OR LOWER(sample_ad_title) LIKE ? OR fb_pixel LIKE ?)"
+        )
+        params.extend([like, like, like, like, like])
+
+    sql = "SELECT * FROM cod_sites"
+    if clauses:
+        sql += " WHERE " + " AND ".join(clauses)
+    sql += " ORDER BY is_cod_lander DESC, cod_score DESC, est_spend_14d_usd DESC, ad_count DESC, last_seen_at DESC LIMIT ?"
+    params.append(max(1, int(limit)))
+
+    with _connect(target_db) as conn:
+        rows = conn.execute(sql, tuple(params)).fetchall()
+    return [_row_to_cod_site(r) for r in rows]
+
+
+def get_cod_catalog_stats(db_path: Optional[str | Path] = None) -> dict[str, Any]:
+    """Return aggregate statistics for the persistent COD lander catalog."""
+    target_db = db_path or _DEFAULT_DB_PATH
+    init_db(target_db)
+    with _connect(target_db) as conn:
+        agg = conn.execute(
+            """
+            SELECT
+                COUNT(*) AS total_sites,
+                SUM(CASE WHEN is_cod_lander = 1 THEN 1 ELSE 0 END) AS confirmed_cod_sites,
+                COUNT(DISTINCT NULLIF(root_domain, '')) AS root_farms,
+                COALESCE(SUM(ad_count), 0) AS total_ads_seen,
+                COALESCE(SUM(est_spend_14d_usd), 0) AS total_est_spend_14d_usd,
+                MAX(last_seen_at) AS last_seen_at
+            FROM cod_sites
+            """
+        ).fetchone()
+        tld_rows = conn.execute(
+            "SELECT tld, COUNT(*) AS cnt FROM cod_sites WHERE tld != '' GROUP BY tld ORDER BY cnt DESC LIMIT 12"
+        ).fetchall()
+    return {
+        "total_sites": int(agg["total_sites"] or 0),
+        "confirmed_cod_sites": int(agg["confirmed_cod_sites"] or 0),
+        "root_farms": int(agg["root_farms"] or 0),
+        "total_ads_seen": int(agg["total_ads_seen"] or 0),
+        "total_est_spend_14d_usd": round(float(agg["total_est_spend_14d_usd"] or 0.0), 2),
+        "by_tld": {r["tld"]: int(r["cnt"]) for r in tld_rows},
+        "last_seen_at": agg["last_seen_at"],
+    }

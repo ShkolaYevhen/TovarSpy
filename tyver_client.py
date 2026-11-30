@@ -11,6 +11,7 @@ import httpx
 
 from config import (
     COD_DISCOVERY_SIGNALS,
+    COD_LINK_FOOTPRINTS,
     DROPSHIP_CTAS,
     DROPSHIP_DOMAIN_TLDS,
     EST_DAILY_SPEND_PER_CREATIVE_USD,
@@ -18,6 +19,7 @@ from config import (
     MAX_AD_AGE_DAYS,
     MIN_DURATION_DAYS,
     MIN_EST_SPEND_USD,
+    SEED_COD_FARMS,
 )
 from product_matcher import (
     _token_overlap_score,
@@ -434,6 +436,146 @@ async def fetch_tyver_creatives(
     }
 
 
+async def fetch_tyver_creatives_paginated(
+    api_key: str,
+    *,
+    max_pages: int = 1,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Fetch 1..max_pages cursor pages from Tyver /creatives/, deduplicating creatives by ID."""
+    pages_limit = max(1, int(max_pages))
+    cursor = kwargs.pop("cursor", None)
+    all_items: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    total = 0
+    last_cursor: Optional[str] = None
+    first_res: Optional[dict[str, Any]] = None
+
+    for page_idx in range(pages_limit):
+        res = await fetch_tyver_creatives(api_key=api_key, cursor=cursor, **kwargs)
+        if first_res is None:
+            first_res = res
+        if not res.get("ok"):
+            if page_idx == 0:
+                return res
+            break
+        total = max(total, int(res.get("total") or 0))
+        batch = res.get("items") or []
+        for item in batch:
+            cid = str(item.get("id") or "")
+            if cid and cid in seen_ids:
+                continue
+            if cid:
+                seen_ids.add(cid)
+            all_items.append(item)
+        next_cursor = res.get("cursor")
+        last_cursor = next_cursor
+        if not next_cursor or next_cursor == cursor or not batch:
+            break
+        cursor = next_cursor
+
+    return {
+        "ok": True,
+        "mode": (first_res or {}).get("mode", kwargs.get("mode", "ecom_ua")),
+        "total": total or len(all_items),
+        "cursor": last_cursor,
+        "items": all_items,
+        "error": None,
+    }
+
+
+_UA_SLD_SUFFIXES: frozenset[str] = frozenset({
+    "com.ua", "in.ua", "kyiv.ua", "kiev.ua", "net.ua", "org.ua",
+    "co.ua", "pp.ua", "od.ua", "lviv.ua", "kh.ua", "dp.ua",
+})
+
+
+def extract_registrable_root_domain(url_or_host: str) -> str:
+    """Return registrable root domain (e.g. domely.com.ua, zario.space, ikorkaa.website)."""
+    raw = (url_or_host or "").strip()
+    if not raw:
+        return ""
+    host = urlparse(raw).netloc if "://" in raw else raw.split("/")[0]
+    host = host.lower().split(":")[0].removeprefix("www.").strip(".")
+    if not host or "." not in host:
+        return ""
+    labels = [p for p in host.split(".") if p]
+    if len(labels) < 2:
+        return ""
+    last_two = ".".join(labels[-2:])
+    if last_two in _UA_SLD_SUFFIXES and len(labels) >= 3:
+        return ".".join(labels[-3:])
+    return last_two
+
+
+async def fetch_crtsh_subdomains(
+    root_domain: str,
+    *,
+    timeout: float = 12.0,
+    client: Optional[httpx.AsyncClient] = None,
+) -> list[str]:
+    """Query crt.sh Certificate Transparency logs for non-wildcard subdomains on a root farm."""
+    clean_root = extract_registrable_root_domain(root_domain)
+    if not clean_root:
+        return []
+    url = f"https://crt.sh/?q=%25.{clean_root}&output=json"
+    try:
+        if client is not None:
+            resp = await client.get(url, timeout=timeout)
+        else:
+            async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as owned:
+                resp = await owned.get(url)
+        if resp.status_code != 200:
+            return []
+        payload = resp.json()
+        if not isinstance(payload, list):
+            return []
+    except Exception as exc:
+        logger.debug("crt.sh lookup failed for %s: %s", clean_root, type(exc).__name__)
+        return []
+
+    subdomains: set[str] = set()
+    for row in payload:
+        if not isinstance(row, dict):
+            continue
+        for line in str(row.get("name_value") or "").splitlines():
+            cand = line.strip().lower().removeprefix("www.").strip(".")
+            if not cand or "*" in cand or " " in cand:
+                continue
+            if cand != clean_root and cand.endswith(f".{clean_root}"):
+                subdomains.add(cand)
+    return sorted(subdomains)
+
+
+def build_cod_expansion_specs(
+    seed_urls_or_domains: Optional[list[str]] = None,
+    *,
+    ctas: Optional[list[str]] = None,
+) -> list[tuple[str, Optional[list[str]], Optional[str]]]:
+    """Generate prioritized Tyver (query, cta, in_link) specs across COD copy, TLDs, fbpixel & seed farms."""
+    cta_list = ctas if ctas is not None else list(DROPSHIP_CTAS)
+    specs: list[tuple[str, Optional[list[str]], Optional[str]]] = [
+        ("", None, "fbpixel"),
+        *[(sig, None, None) for sig in COD_DISCOVERY_SIGNALS],
+        ("ціна", None, ".store"),
+        ("", cta_list, ".shop"),
+        ("", cta_list, ".space"),
+        ("", cta_list, ".site"),
+        ("", None, ".website"),
+        ("", None, ".fun"),
+    ]
+    roots: list[str] = []
+    seen_roots: set[str] = set()
+    for entry in (seed_urls_or_domains or list(SEED_COD_FARMS)):
+        root = extract_registrable_root_domain(entry)
+        if root and root not in seen_roots:
+            seen_roots.add(root)
+            roots.append(root)
+    for root in roots:
+        specs.append(("", None, root))
+    return specs
+
+
 def _normalize_store_key(url: str) -> str:
     """Normalize landing URL to domain + clean path for creative deduplication."""
     parsed = urlparse((url or "").strip())
@@ -546,6 +688,7 @@ async def discover_winning_ads(
     languages: Optional[list[str]] = None,
     ctas: Optional[list[str]] = None,
     page_size: int = 60,
+    max_pages: int = 1,
     client: Optional[httpx.AsyncClient] = None,
     proxy: Optional[str] = None,
 ) -> dict[str, Any]:
@@ -574,8 +717,9 @@ async def discover_winning_ads(
         query_specs = [("", cta_list, None)]
 
     tasks = [
-        fetch_tyver_creatives(
+        fetch_tyver_creatives_paginated(
             api_key=api_key,
+            max_pages=max_pages,
             mode="ecom_ua",
             query=sq,
             countries=[target_country],

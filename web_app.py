@@ -1,3 +1,5 @@
+import csv
+import io
 import ipaddress
 import json
 import logging
@@ -11,9 +13,10 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from cod_hunter import DeepCodHunter
 from config import CURATED_CATEGORIES, AnalyzedProductReport, Settings, TelegramDropOffer, get_httpx_proxy, get_settings
 from main import DEFAULT_EXTERNAL_BLOCKS, run_pipeline, run_super_parse
 from margin_calculator import calculate_cofounder_economics
@@ -22,7 +25,9 @@ from sourcing_engine import fetch_google_trends_rss, search_telegram_dropshippin
 from storage import (
     delete_tg_channel,
     delete_yml_feed,
+    get_cod_catalog_stats,
     get_scan,
+    list_cod_sites,
     list_scans,
     list_tg_channels,
     list_watchlist,
@@ -179,12 +184,22 @@ class YmlFeedRequest(BaseModel):
     test_fetch: bool = True
 
 
+class CodHunterStartRequest(BaseModel):
+    """Request payload for starting a background Deep COD Hunter crawl."""
+
+    seeds: list[str] = Field(default_factory=list)
+    max_pages_per_spec: int = 3
+    max_probes: int = 120
+    include_crtsh: bool = True
+
+
 class AppState:
     """In-memory report state backed by output_dir CSV/JSON and SQLite storage."""
 
     def __init__(self, output_dir: Path, settings: Settings) -> None:
         self.output_dir = output_dir
         self.settings = settings
+        self.cod_hunter = DeepCodHunter(settings=settings, db_path=settings.DB_PATH)
         self.products: list[AnalyzedProductReport] = []
         self.exported: dict[str, str] = {}
         self.source_diagnostics: dict[str, str] = {}
@@ -787,6 +802,108 @@ def create_app(
             "mock": req.mock,
         }
 
+    @fastapi_app.post("/api/cod-hunter/start")
+    async def start_cod_hunter(req: Optional[CodHunterStartRequest] = None) -> dict[str, Any]:
+        payload = req or CodHunterStartRequest()
+        cleaned_seeds = [s.strip() for s in payload.seeds if s and s.strip()]
+        started = state.cod_hunter.start_background(
+            seeds=cleaned_seeds or None,
+            max_pages_per_spec=max(1, min(10, int(payload.max_pages_per_spec))),
+            max_probes=max(0, min(500, int(payload.max_probes))),
+            include_crtsh=bool(payload.include_crtsh),
+        )
+        return {"started": started, "status": state.cod_hunter.get_status()}
+
+    @fastapi_app.post("/api/cod-hunter/stop")
+    async def stop_cod_hunter() -> dict[str, Any]:
+        state.cod_hunter.stop()
+        return {"stopping": True, "status": state.cod_hunter.get_status()}
+
+    @fastapi_app.get("/api/cod-hunter/status")
+    async def cod_hunter_status() -> dict[str, Any]:
+        return state.cod_hunter.get_status()
+
+    @fastapi_app.get("/api/cod-hunter/sites")
+    async def cod_hunter_sites(
+        search: str = Query(default=""),
+        tld: str = Query(default=""),
+        cod_only: bool = Query(default=False),
+        limit: int = Query(default=500, ge=1, le=2000),
+    ) -> dict[str, Any]:
+        items = list_cod_sites(
+            state.settings.DB_PATH,
+            search=search,
+            tld=tld,
+            cod_only=cod_only,
+            limit=limit,
+        )
+        stats = get_cod_catalog_stats(state.settings.DB_PATH)
+        return {"items": items, "stats": stats, "count": len(items)}
+
+    @fastapi_app.get("/api/cod-hunter/export.csv")
+    async def export_cod_hunter_csv(
+        search: str = Query(default=""),
+        tld: str = Query(default=""),
+        cod_only: bool = Query(default=False),
+    ) -> StreamingResponse:
+        rows = list_cod_sites(
+            state.settings.DB_PATH,
+            search=search,
+            tld=tld,
+            cod_only=cod_only,
+            limit=2000,
+        )
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "domain",
+            "root_domain",
+            "tld",
+            "landing_url",
+            "ad_count",
+            "max_active_days",
+            "est_spend_14d_usd",
+            "is_cod_lander",
+            "cod_score",
+            "cod_signals",
+            "title",
+            "price",
+            "currency",
+            "fb_pixel",
+            "probe_status",
+            "source_query",
+            "last_seen_at",
+        ])
+        for r in rows:
+            signals = r.get("cod_signals") or []
+            writer.writerow([
+                r.get("domain", ""),
+                r.get("root_domain", ""),
+                r.get("tld", ""),
+                r.get("landing_url", ""),
+                r.get("ad_count", 0),
+                r.get("max_active_days", 0),
+                r.get("est_spend_14d_usd", 0.0),
+                bool(r.get("is_cod_lander")),
+                r.get("cod_score", 0),
+                ", ".join(signals) if isinstance(signals, list) else str(signals),
+                r.get("title", ""),
+                r.get("price") if r.get("price") is not None else "",
+                r.get("currency", ""),
+                r.get("fb_pixel", ""),
+                r.get("probe_status", ""),
+                r.get("source_query", ""),
+                r.get("last_seen_at", ""),
+            ])
+
+        csv_bytes = buf.getvalue().encode("utf-8-sig")
+        return StreamingResponse(
+            io.BytesIO(csv_bytes),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="cod_catalog.csv"'},
+        )
+
+    fastapi_app.state.app_state = state
     return SpyPrefixMiddleware(fastapi_app, prefix="/spy")
 
 

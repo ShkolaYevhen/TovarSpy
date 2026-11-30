@@ -27,8 +27,40 @@ DROPSHIP_DOMAIN_TLDS: tuple[str, ...] = (
     ".space",
     ".online",
     ".site",
+    ".website",
+    ".fun",
     ".top",
     ".com.ua",
+)
+COD_LINK_FOOTPRINTS: tuple[str, ...] = (
+    "fbpixel",
+    ".shop",
+    ".space",
+    ".store",
+    ".site",
+    ".website",
+    ".fun",
+)
+SEED_COD_FARMS: tuple[str, ...] = (
+    "domely.com.ua",
+    "zario.space",
+    "goodstorre.shop",
+    "scaletools.site",
+    "testishop.shop",
+    "mama-lama.shop",
+    "fason-plus.store",
+    "smartus.shop",
+    "alisso.shop",
+    "acroshop.store",
+    "pokupon.site",
+    "dom-sad.site",
+    "ukrainehata.site",
+    "fensora.shop",
+    "dachashop.shop",
+    "aktualno.shop",
+    "smarttovary.shop",
+    "shop-dmax.store",
+    "best-market.space",
 )
 DROPSHIP_CTAS: tuple[str, ...] = ("Shop Now", "Order Now", "Buy Now")
 MARKETPLACE_BLOCKLIST: tuple[str, ...] = (

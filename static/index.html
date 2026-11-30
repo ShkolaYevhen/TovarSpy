@@ -337,6 +337,7 @@
   <main class="container">
     <nav class="tabs-bar">
       <button class="tab-btn active" data-tab="radar" type="button">🇺🇦 5-Stage Ad-First Arbitrage</button>
+      <button class="tab-btn" data-tab="hunter" type="button">🕷️ COD Hunter (100+)</button>
       <button class="tab-btn" data-tab="tyver" type="button">🎰 Tyver Ad Spy / iGaming</button>
       <button class="tab-btn" data-tab="yml" type="button">📦 YML Wholesale Feeds</button>
       <button class="tab-btn" data-tab="simulator" type="button">UA COD Profit Simulator</button>
@@ -639,6 +640,113 @@
         </section>
       </div>
     </section>
+
+    <!-- TAB 5: DEEP COD HUNTER (100+ SITES CATALOG) -->
+    <section class="tab-view" id="tab-hunter">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Cataloged Domains</div>
+          <div class="kpi-value" id="hunterTotalDomains">0</div>
+          <div class="kpi-sub" id="hunterTotalSub">Persistent SQLite COD catalog</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Verified COD Landers</div>
+          <div class="kpi-value" style="color:var(--win);" id="hunterConfirmedCod">0</div>
+          <div class="kpi-sub">Matched UA phone + order form DNA</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Root Dropship Farms</div>
+          <div class="kpi-value" style="color:var(--accent);" id="hunterRootFarms">0</div>
+          <div class="kpi-sub">Expanded via Tyver in_link + crt.sh</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Est. 14d Ad Spend Tracked</div>
+          <div class="kpi-value" id="hunterEstSpend">$0</div>
+          <div class="kpi-sub">Aggregated across active ads</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Deep COD Hunter — Paginated Tyver + Farm Subdomains + Live HTML Probe</div>
+            <div class="prod-sub">Walks Tyver cursors across UA COD signals &amp; landing footprints, expands root domain farms via crt.sh &amp; in_link, and probes each storefront automatically.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-emerald" id="hunterStartBtn" type="button">🚀 Run Deep COD Hunter</button>
+            <button class="btn" id="hunterStopBtn" type="button" style="display:none;border-color:rgba(244,63,94,0.5);color:#fb7185;">⏹ Stop</button>
+            <button class="btn btn-sm" id="hunterRefreshBtn" type="button">↻ Refresh</button>
+            <button class="btn btn-sm" id="hunterExportBtn" type="button">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <div class="thresholds-grid" style="grid-template-columns:minmax(260px,2fr) 150px 180px;margin-bottom:12px;">
+          <div class="field">
+            <label for="hunterSeeds">Optional Seed Domains / URLs (one per line or comma-separated)</label>
+            <textarea class="input" id="hunterSeeds" rows="2" placeholder="e.g. https://massgun.domely.com.ua/&#10;https://legs.zario.space/"></textarea>
+          </div>
+          <div class="field">
+            <label for="hunterPages">Max Tyver Pages / Query</label>
+            <input class="input mono" id="hunterPages" type="number" min="1" max="10" value="3" />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text);">
+              <input id="hunterIncludeCrtsh" type="checkbox" checked />
+              Expand farms via crt.sh
+            </label>
+          </div>
+        </div>
+
+        <div class="diag-strip" id="hunterStatusStrip">
+          <span class="diag-chip">Idle — click Run Deep COD Hunter to discover 100+ UA COD sites</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head" style="margin-bottom:12px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;">
+            <input class="input" id="hunterSearch" type="text" placeholder="Filter domain, farm, title, or FB pixel..." style="max-width:280px;" />
+            <select class="select" id="hunterTld" style="max-width:150px;">
+              <option value="">All TLDs</option>
+              <option value=".site">.site</option>
+              <option value=".shop">.shop</option>
+              <option value=".space">.space</option>
+              <option value=".store">.store</option>
+              <option value=".fun">.fun</option>
+              <option value=".website">.website</option>
+              <option value=".com.ua">.com.ua</option>
+              <option value=".in.ua">.in.ua</option>
+              <option value=".pp.ua">.pp.ua</option>
+              <option value=".online">.online</option>
+              <option value=".top">.top</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+              <input id="hunterCodOnly" type="checkbox" />
+              Confirmed COD Landers Only
+            </label>
+          </div>
+          <div class="prod-sub" id="hunterTableCount">0 rows</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Site / Domain &amp; Sample Ad</th>
+                <th>Root Farm / TLD</th>
+                <th>Ads &amp; Est. 14d Spend</th>
+                <th>COD DNA &amp; Score</th>
+                <th>Extracted Offer</th>
+                <th>Probe &amp; Discovery Source</th>
+              </tr>
+            </thead>
+            <tbody id="hunterTableBody">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No COD catalog entries yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
   </main>
 
   <!-- Detail Drawer -->
@@ -753,6 +861,7 @@
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === `tab-${name}`));
+      if (name === 'hunter') { loadHunterStatus(); loadHunterSites(); }
       if (name === 'tyver') { loadTyverQuota(); loadTyverFilters(); }
       if (name === 'yml') loadYmlFeeds();
       if (name === 'channels') loadTgChannels();
@@ -1513,7 +1622,173 @@
     }
     window.removeYmlFeed = removeYmlFeed;
 
+    let hunterPollTimer = null;
+
+    function updateHunterKpis(stats) {
+      if (!stats) return;
+      $('hunterTotalDomains').textContent = Number(stats.total_sites || 0).toLocaleString();
+      $('hunterConfirmedCod').textContent = Number(stats.confirmed_cod_sites || 0).toLocaleString();
+      $('hunterRootFarms').textContent = Number(stats.root_farms || 0).toLocaleString();
+      $('hunterEstSpend').textContent = `$${Math.round(Number(stats.total_est_spend_14d_usd || 0)).toLocaleString()}`;
+    }
+
+    function renderHunterStatus(st) {
+      if (!st) return;
+      updateHunterKpis(st.catalog_stats);
+      const running = Boolean(st.running);
+      $('hunterStartBtn').disabled = running;
+      $('hunterStartBtn').textContent = running ? '⏳ Hunter Running...' : '🚀 Run Deep COD Hunter';
+      $('hunterStopBtn').style.display = running ? 'inline-flex' : 'none';
+
+      const chips = [
+        { label: `phase: ${st.phase || 'idle'}`, cls: running ? 'warn' : (st.last_error ? 'warn' : 'ok') },
+        { label: `queries: ${st.queries_done || 0}/${st.queries_total || 0}`, cls: 'ok' },
+        { label: `ads_scanned: ${st.ads_scanned || 0}`, cls: 'ok' },
+        { label: `run_domains: ${st.unique_domains_run || 0}`, cls: 'ok' },
+        { label: `crt.sh_subs: ${st.crtsh_subdomains_found || 0}`, cls: 'ok' },
+        { label: `probed: ${st.probed_count || 0} (${st.confirmed_cod_run || 0} COD)`, cls: 'ok' },
+      ];
+      if (st.last_error) chips.push({ label: `note: ${st.last_error}`, cls: 'warn' });
+      $('hunterStatusStrip').innerHTML = chips.map((c) => `<span class="diag-chip ${c.cls}">${esc(c.label)}</span>`).join('');
+
+      if (running && !hunterPollTimer) {
+        hunterPollTimer = setInterval(() => {
+          loadHunterStatus();
+          loadHunterSites();
+        }, 2500);
+      } else if (!running && hunterPollTimer) {
+        clearInterval(hunterPollTimer);
+        hunterPollTimer = null;
+        loadHunterSites();
+      }
+    }
+
+    async function loadHunterStatus() {
+      try {
+        const res = await fetch(apiUrl('/api/cod-hunter/status'));
+        if (!res.ok) return;
+        const st = await res.json();
+        renderHunterStatus(st);
+      } catch (_) {}
+    }
+
+    async function loadHunterSites() {
+      try {
+        const params = new URLSearchParams();
+        const q = $('hunterSearch').value.trim();
+        const tld = $('hunterTld').value.trim();
+        const codOnly = $('hunterCodOnly').checked;
+        if (q) params.set('search', q);
+        if (tld) params.set('tld', tld);
+        if (codOnly) params.set('cod_only', 'true');
+        params.set('limit', '500');
+
+        const res = await fetch(apiUrl(`/api/cod-hunter/sites?${params.toString()}`));
+        if (!res.ok) return;
+        const data = await res.json();
+        updateHunterKpis(data.stats);
+        const items = data.items || [];
+        $('hunterTableCount').textContent = `${items.length} shown · ${data.stats?.total_sites || 0} total`;
+
+        const body = $('hunterTableBody');
+        if (!items.length) {
+          body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No matching COD domains in SQLite catalog yet.</td></tr>';
+          return;
+        }
+        body.innerHTML = items.map((r) => {
+          const url = r.landing_url || `https://${r.domain}/`;
+          const signals = Array.isArray(r.cod_signals) ? r.cod_signals.join(', ') : (r.cod_signals || '');
+          const codBadge = r.is_cod_lander
+            ? `<span class="badge badge-win">COD ${r.cod_score || 0}</span>`
+            : (r.probe_status === 'non_cod'
+              ? `<span class="badge badge-warn">Score ${r.cod_score || 0}</span>`
+              : `<span class="badge badge-src">${esc(r.probe_status || 'unprobed')}</span>`);
+          const priceStr = r.price != null ? `<div class="mono">${esc(r.price)} ${esc(r.currency || 'UAH')}</div>` : '';
+          const pixelStr = r.fb_pixel ? `<div class="prod-sub mono">fbpixel=${esc(r.fb_pixel)}</div>` : '';
+          return `
+            <tr>
+              <td>
+                <a href="${esc(url)}" target="_blank" rel="noopener" style="font-weight:600;color:var(--accent);">${esc(r.domain)}</a>
+                ${r.sample_ad_title ? `<div class="prod-sub">${esc(r.sample_ad_title.slice(0, 80))}</div>` : ''}
+                ${pixelStr}
+              </td>
+              <td>
+                <div class="mono">${esc(r.root_domain || r.domain)}</div>
+                <span class="badge badge-src">${esc(r.tld || '')}</span>
+              </td>
+              <td>
+                <div class="mono">${Number(r.ad_count || 0)} ads · ${Number(r.max_active_days || 0)}d</div>
+                <div class="prod-sub mono">~$${Math.round(Number(r.est_spend_14d_usd || 0)).toLocaleString()} / 14d</div>
+              </td>
+              <td>
+                ${codBadge}
+                ${signals ? `<div class="prod-sub" style="margin-top:4px;">${esc(signals.slice(0, 80))}</div>` : ''}
+              </td>
+              <td>
+                <div>${esc((r.title || '—').slice(0, 90))}</div>
+                ${priceStr}
+              </td>
+              <td>
+                <span class="badge badge-src">${esc(r.probe_status || 'unprobed')}</span>
+                <div class="prod-sub mono" style="margin-top:4px;">${esc(r.source_query || '')}</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        showToast(`COD Hunter load failed: ${err.message}`, false);
+      }
+    }
+
+    async function startCodHunter() {
+      const rawSeeds = $('hunterSeeds').value
+        .split(/[\n,\s]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const maxPages = Math.max(1, Math.min(10, Number($('hunterPages').value || 3)));
+      const includeCrtsh = Boolean($('hunterIncludeCrtsh').checked);
+      const res = await fetch(apiUrl('/api/cod-hunter/start'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          seeds: rawSeeds,
+          max_pages_per_spec: maxPages,
+          max_probes: 120,
+          include_crtsh: includeCrtsh,
+        }),
+      });
+      const data = await res.json();
+      renderHunterStatus(data.status);
+      showToast(data.started ? 'Deep COD Hunter started in background!' : 'Deep COD Hunter is already running.', true);
+    }
+
+    async function stopCodHunter() {
+      const res = await fetch(apiUrl('/api/cod-hunter/stop'), { method: 'POST' });
+      const data = await res.json();
+      renderHunterStatus(data.status);
+      showToast('Stopping Deep COD Hunter after current step...', true);
+    }
+
+    function exportHunterCsv() {
+      const params = new URLSearchParams();
+      const q = $('hunterSearch').value.trim();
+      const tld = $('hunterTld').value.trim();
+      const codOnly = $('hunterCodOnly').checked;
+      if (q) params.set('search', q);
+      if (tld) params.set('tld', tld);
+      if (codOnly) params.set('cod_only', 'true');
+      window.location.href = apiUrl(`/api/cod-hunter/export.csv?${params.toString()}`);
+    }
+
     document.querySelectorAll('.tab-btn').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+    $('hunterStartBtn').onclick = startCodHunter;
+    $('hunterStopBtn').onclick = stopCodHunter;
+    $('hunterRefreshBtn').onclick = () => { loadHunterStatus(); loadHunterSites(); };
+    $('hunterExportBtn').onclick = exportHunterCsv;
+    ['hunterSearch', 'hunterTld', 'hunterCodOnly'].forEach((id) => {
+      $(id).addEventListener('input', loadHunterSites);
+      $(id).addEventListener('change', loadHunterSites);
+    });
     $('addYmlBtn').onclick = addYmlFeed;
     $('tyverModeIgamingBtn').onclick = () => setTyverMode('igaming');
     $('tyverModeEcomBtn').onclick = () => setTyverMode('ecom_ua');
