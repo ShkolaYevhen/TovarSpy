@@ -9,7 +9,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from cod_hunter import DeepCodHunter
-from config import LandingPageData, Settings
+from config import LandingPageData, Settings, infer_cod_category
 from storage import get_cod_catalog_stats, init_db, list_cod_sites, upsert_cod_site
 from web_app import create_app
 
@@ -261,6 +261,15 @@ class TestCodHunterWebEndpoints(unittest.TestCase):
         self.assertEqual(html_res.status_code, 200)
         self.assertIn("tab-hunter", html_res.text)
         self.assertIn("/api/cod-hunter/start", html_res.text)
+        self.assertIn("/api/cod-hunter/export.md", html_res.text)
+        self.assertIn("exportMdBtn", html_res.text)
+
+        # Category inference
+        self.assertEqual(infer_cod_category("Масажер для ніг"), "Health & Posture")
+        self.assertEqual(infer_cod_category("Куртка Евро Зима"), "Apparel & Footwear")
+        self.assertEqual(infer_cod_category("Акумуляторна пила Chain Saw"), "Auto & Tools")
+        self.assertEqual(infer_cod_category("Зарядна станція myACT 2500Вт"), "Power & Energy")
+        self.assertEqual(infer_cod_category("Random Unknown Widget"), "General COD")
 
         # Status & filtered sites via both /spy prefix and root
         st_res = self.client.get("/spy/api/cod-hunter/status")
@@ -283,6 +292,45 @@ class TestCodHunterWebEndpoints(unittest.TestCase):
         text = csv_res.content.decode("utf-8-sig")
         self.assertIn("legs.zario.space", text)
         self.assertNotIn("shop.example.shop", text)
+
+        # Markdown export (escaped pipes/newlines, item name, category, price, spend, link + filters)
+        upsert_cod_site(
+            {
+                "domain": "jacket.fason-plus.store",
+                "root_domain": "fason-plus.store",
+                "tld": ".store",
+                "landing_url": "https://jacket.fason-plus.store/",
+                "ad_count": 20,
+                "max_active_days": 10,
+                "est_spend_14d_usd": 1200.0,
+                "is_cod_lander": True,
+                "cod_score": 95,
+                "title": "Куртка | Евро\nЗима",
+                "price": 1899.0,
+                "currency": "UAH",
+                "probe_status": "ok",
+            },
+            db_path=self.db_path,
+        )
+        md_res = self.client.get("/spy/api/cod-hunter/export.md", params={"cod_only": "true"})
+        self.assertEqual(md_res.status_code, 200)
+        self.assertIn("text/markdown", md_res.headers.get("content-type", ""))
+        self.assertIn('attachment; filename="cod_hunter_sites.md"', md_res.headers.get("content-disposition", ""))
+        md_text = md_res.text
+        self.assertIn("| Item Name | Category | Price | Est. 14d Spend | Link |", md_text)
+        self.assertIn("Масажер для ніг", md_text)
+        self.assertIn("Health & Posture", md_text)
+        self.assertIn("1,499 UAH", md_text)
+        self.assertIn("$380", md_text)
+        self.assertIn("[legs.zario.space](https://legs.zario.space/)", md_text)
+        self.assertIn("Куртка \\| Евро Зима", md_text)
+        self.assertIn("Apparel & Footwear", md_text)
+        self.assertNotIn("shop.example.shop", md_text)
+
+        md_filtered = self.client.get("/api/cod-hunter/export.md", params={"tld": ".space"})
+        self.assertEqual(md_filtered.status_code, 200)
+        self.assertIn("legs.zario.space", md_filtered.text)
+        self.assertNotIn("jacket.fason-plus.store", md_filtered.text)
 
     def test_cod_hunter_start_and_stop_lifecycle(self) -> None:
         async def fake_run(**_kwargs):

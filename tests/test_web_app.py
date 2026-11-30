@@ -156,6 +156,10 @@ class TestWebApp(unittest.TestCase):
         json_resp = self.client.get("/spy/api/export/json")
         self.assertEqual(json_resp.status_code, 200)
         self.assertEqual(len(json.loads(json_resp.text)), payload["summary"]["total"])
+        md_resp = self.client.get("/spy/api/export/md")
+        self.assertEqual(md_resp.status_code, 200)
+        self.assertIn("text/markdown", md_resp.headers.get("content-type", ""))
+        self.assertIn("| Item Name | Category | Price | Est. Spend | Link |", md_resp.text)
 
     def test_alert_endpoint_mock_and_404(self) -> None:
         scan_resp = self.client.post("/spy/api/scan", json={"query": "massager", "mock": True})

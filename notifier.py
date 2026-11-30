@@ -1,13 +1,15 @@
 import html
 import json
 import logging
+import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import telegram
 
-from config import AnalyzedProductReport, Settings
+from config import AnalyzedProductReport, Settings, infer_cod_category
 
 logger = logging.getLogger(__name__)
 
@@ -147,17 +149,118 @@ def _flatten_report(product: AnalyzedProductReport) -> dict[str, Any]:
     }
 
 
+def escape_md_cell(val: Any) -> str:
+    """Sanitize a table cell for Markdown tables (strip newlines, collapse spaces, escape pipes)."""
+    cleaned = re.sub(r"\s+", " ", str(val if val is not None else "")).strip()
+    return cleaned.replace("|", "\\|")
+
+
+def _format_price_cell(price: Any, currency: str = "") -> str:
+    if price in (None, ""):
+        return "-"
+    try:
+        num = float(price)
+    except (TypeError, ValueError):
+        return escape_md_cell(f"{price} {currency}".strip()) or "-"
+    if num <= 0:
+        return "-"
+    num_str = f"{int(round(num)):,}" if abs(num - round(num)) < 1e-6 else f"{num:,.2f}"
+    cur = str(currency or "").strip()
+    return f"{num_str} {cur}".strip() if cur else num_str
+
+
+def _format_spend_cell(spend: Any) -> str:
+    try:
+        num = float(spend or 0.0)
+    except (TypeError, ValueError):
+        return "$0"
+    if num <= 0:
+        return "$0"
+    return f"${num:,.0f}" if num >= 10 else f"${num:,.2f}"
+
+
+def _format_md_link(label: str, url: str) -> str:
+    clean_url = str(url or "").strip()
+    if not clean_url:
+        return "-"
+    if not clean_url.startswith(("http://", "https://")):
+        clean_url = f"https://{clean_url.lstrip('/')}"
+    clean_url = clean_url.replace(")", "%29").replace(" ", "%20")
+    safe_label = escape_md_cell(label or clean_url)
+    return f"[{safe_label}]({clean_url})"
+
+
+def _render_markdown_table(heading: str, spend_header: str, rows: list[tuple[str, str, str, str, str]]) -> str:
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    lines = [
+        f"# {heading}",
+        "",
+        f"Generated: {ts} | Total Items: {len(rows)}",
+        "",
+        f"| Item Name | Category | Price | {spend_header} | Link |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name, category, price_str, spend_str, link_md in rows:
+        lines.append(
+            f"| {escape_md_cell(name) or '-'} | {escape_md_cell(category) or 'General COD'} | "
+            f"{escape_md_cell(price_str) or '-'} | {escape_md_cell(spend_str) or '$0'} | {link_md} |"
+        )
+    if not rows:
+        lines.append("| - | - | - | - | - |")
+    return "\n".join(lines) + "\n"
+
+
+def format_cod_sites_markdown(rows: list[dict[str, Any]]) -> str:
+    """Format persistent COD hunter sites catalog rows as a clean Markdown report table."""
+    formatted_rows: list[tuple[str, str, str, str, str]] = []
+    for r in rows:
+        domain = str(r.get("domain") or "").strip()
+        raw_url = str(r.get("landing_url") or "").strip()
+        if not raw_url.startswith(("http://", "https://")):
+            raw_url = f"https://{domain}/" if domain else ""
+        item_name = str(r.get("title") or "").strip() or str(r.get("sample_ad_title") or "").strip() or domain or "-"
+        category = str(r.get("category") or "").strip() or infer_cod_category(
+            r.get("title", ""),
+            r.get("sample_ad_title", ""),
+            r.get("source_query", ""),
+            domain,
+            raw_url,
+        )
+        price_str = _format_price_cell(r.get("price"), str(r.get("currency") or ""))
+        spend_str = _format_spend_cell(r.get("est_spend_14d_usd"))
+        link_md = _format_md_link(domain or raw_url, raw_url)
+        formatted_rows.append((item_name, category, price_str, spend_str, link_md))
+    return _render_markdown_table("TovarSpy Deep COD Hunter Catalog", "Est. 14d Spend", formatted_rows)
+
+
+def format_products_markdown(products: list[AnalyzedProductReport]) -> str:
+    """Format analyzed product reports into a clean Markdown summary table."""
+    formatted_rows: list[tuple[str, str, str, str, str]] = []
+    for p in products:
+        url = str(p.landing.final_url or p.landing.url or p.ad.landing_url or "").strip()
+        item_name = str(p.landing.title or "").strip() or str(p.ad.page_name or "").strip() or url or p.ad.ad_id
+        category = str(getattr(p, "category", "") or "").strip() or infer_cod_category(item_name, url)
+        price_str = _format_price_cell(p.landing.price, str(p.landing.currency or ""))
+        if price_str == "-" and p.margin.retail_price_usd > 0:
+            price_str = f"${p.margin.retail_price_usd:,.2f}"
+        spend_str = _format_spend_cell(p.ad.est_spend_usd)
+        link_md = _format_md_link(url or item_name, url)
+        formatted_rows.append((item_name, category, price_str, spend_str, link_md))
+    return _render_markdown_table("TovarSpy Analyzed Offers", "Est. Spend", formatted_rows)
+
+
 def export_reports(
     products: list[AnalyzedProductReport],
     output_dir: str | Path,
     base_name: str = "spy_report",
 ) -> dict[str, str]:
-    """Export analyzed product reports to CSV via Pandas and schema-aligned JSON."""
+    """Export analyzed product reports to CSV, JSON, and Markdown."""
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
     csv_path = out_path / f"{base_name}.csv"
     json_path = out_path / f"{base_name}.json"
+    md_path = out_path / f"{base_name}.md"
 
     rows = [_flatten_report(p) for p in products]
     df = pd.DataFrame(rows, columns=_CSV_COLUMNS)
@@ -165,5 +268,6 @@ def export_reports(
 
     json_payload = [p.model_dump(mode="json") for p in products]
     json_path.write_text(json.dumps(json_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    md_path.write_text(format_products_markdown(products), encoding="utf-8")
 
-    return {"csv": str(csv_path), "json": str(json_path)}
+    return {"csv": str(csv_path), "json": str(json_path), "md": str(md_path)}

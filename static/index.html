@@ -331,6 +331,7 @@
       <span class="status-pill mono" id="updatedAt">Updated: —</span>
       <a class="btn btn-sm" id="exportCsvBtn" href="#">Export CSV</a>
       <a class="btn btn-sm" id="exportJsonBtn" href="#">Export JSON</a>
+      <a class="btn btn-sm" id="exportMdBtn" href="#">Export MD</a>
     </div>
   </header>
 
@@ -677,6 +678,7 @@
             <button class="btn" id="hunterStopBtn" type="button" style="display:none;border-color:rgba(244,63,94,0.5);color:#fb7185;">⏹ Stop</button>
             <button class="btn btn-sm" id="hunterRefreshBtn" type="button">↻ Refresh</button>
             <button class="btn btn-sm" id="hunterExportBtn" type="button">⬇ Export CSV</button>
+            <button class="btn btn-sm" id="hunterExportMdBtn" type="button">📝 Export MD</button>
           </div>
         </div>
 
@@ -1418,6 +1420,7 @@
     async function loadInitial() {
       $('exportCsvBtn').href = apiUrl('/api/export/csv');
       $('exportJsonBtn').href = apiUrl('/api/export/json');
+      $('exportMdBtn').href = apiUrl('/api/export/md');
       const [cfgRes, repRes] = await Promise.all([fetch(apiUrl('/api/config')), fetch(apiUrl('/api/report'))]);
       state.config = await cfgRes.json();
       state.report = await repRes.json();
@@ -1769,7 +1772,7 @@
       showToast('Stopping Deep COD Hunter after current step...', true);
     }
 
-    function exportHunterCsv() {
+    function _hunterExportQuery() {
       const params = new URLSearchParams();
       const q = $('hunterSearch').value.trim();
       const tld = $('hunterTld').value.trim();
@@ -1777,7 +1780,17 @@
       if (q) params.set('search', q);
       if (tld) params.set('tld', tld);
       if (codOnly) params.set('cod_only', 'true');
-      window.location.href = apiUrl(`/api/cod-hunter/export.csv?${params.toString()}`);
+      return params.toString();
+    }
+
+    function exportHunterCsv() {
+      const qs = _hunterExportQuery();
+      window.location.href = apiUrl(`/api/cod-hunter/export.csv${qs ? `?${qs}` : ''}`);
+    }
+
+    function exportHunterMd() {
+      const qs = _hunterExportQuery();
+      window.location.href = apiUrl(`/api/cod-hunter/export.md${qs ? `?${qs}` : ''}`);
     }
 
     document.querySelectorAll('.tab-btn').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
@@ -1785,6 +1798,7 @@
     $('hunterStopBtn').onclick = stopCodHunter;
     $('hunterRefreshBtn').onclick = () => { loadHunterStatus(); loadHunterSites(); };
     $('hunterExportBtn').onclick = exportHunterCsv;
+    $('hunterExportMdBtn').onclick = exportHunterMd;
     ['hunterSearch', 'hunterTld', 'hunterCodOnly'].forEach((id) => {
       $(id).addEventListener('input', loadHunterSites);
       $(id).addEventListener('change', loadHunterSites);

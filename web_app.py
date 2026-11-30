@@ -20,7 +20,7 @@ from cod_hunter import DeepCodHunter
 from config import CURATED_CATEGORIES, AnalyzedProductReport, Settings, TelegramDropOffer, get_httpx_proxy, get_settings
 from main import DEFAULT_EXTERNAL_BLOCKS, run_pipeline, run_super_parse
 from margin_calculator import calculate_cofounder_economics
-from notifier import export_reports, send_telegram_alert
+from notifier import export_reports, format_cod_sites_markdown, send_telegram_alert
 from sourcing_engine import fetch_google_trends_rss, search_telegram_dropshipping
 from storage import (
     delete_tg_channel,
@@ -230,8 +230,9 @@ def _load_or_init_state(output_dir: Path, settings: Settings) -> AppState:
                 if live_only:
                     state.products = live_only
                     csv_path = output_dir / "spy_report.csv"
-                    if csv_path.exists():
-                        state.exported = {"csv": str(csv_path), "json": str(json_path)}
+                    md_path = output_dir / "spy_report.md"
+                    if csv_path.exists() and md_path.exists():
+                        state.exported = {"csv": str(csv_path), "json": str(json_path), "md": str(md_path)}
                     else:
                         state.exported = export_reports(state.products, output_dir=output_dir)
                     return state
@@ -771,15 +772,19 @@ def create_app(
         return {"deleted": True, "url": feed_id}
 
     @fastapi_app.get("/api/export/{fmt}")
-    async def download_export(fmt: Literal["csv", "json"]) -> FileResponse:
+    async def download_export(fmt: Literal["csv", "json", "md"]) -> FileResponse:
         file_str = state.exported.get(fmt)
         if not file_str or not Path(file_str).exists():
             state.exported = export_reports(state.products, output_dir=state.output_dir)
             file_str = state.exported[fmt]
-        media_type = "text/csv; charset=utf-8" if fmt == "csv" else "application/json; charset=utf-8"
+        media_types = {
+            "csv": "text/csv; charset=utf-8",
+            "json": "application/json; charset=utf-8",
+            "md": "text/markdown; charset=utf-8",
+        }
         return FileResponse(
             path=file_str,
-            media_type=media_type,
+            media_type=media_types[fmt],
             filename=f"spy_report.{fmt}",
         )
 
@@ -901,6 +906,27 @@ def create_app(
             io.BytesIO(csv_bytes),
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": 'attachment; filename="cod_catalog.csv"'},
+        )
+
+    @fastapi_app.get("/api/cod-hunter/export.md")
+    async def export_cod_hunter_md(
+        search: str = Query(default=""),
+        tld: str = Query(default=""),
+        cod_only: bool = Query(default=False),
+        limit: int = Query(default=2000, ge=1, le=5000),
+    ) -> StreamingResponse:
+        rows = list_cod_sites(
+            state.settings.DB_PATH,
+            search=search,
+            tld=tld,
+            cod_only=cod_only,
+            limit=limit,
+        )
+        md_bytes = format_cod_sites_markdown(rows).encode("utf-8")
+        return StreamingResponse(
+            io.BytesIO(md_bytes),
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="cod_hunter_sites.md"'},
         )
 
     fastapi_app.state.app_state = state

@@ -176,6 +176,65 @@ CURATED_CATEGORIES: dict[str, dict[str, str]] = {
     },
 }
 
+_COD_CATEGORY_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "Auto & Tools",
+        ("пила", "секатор", "шуруповерт", "болгарк", "перфоратор", "гайковерт", "авто", "машин", "пилосос", "пылесос", "насос", "компресор", "домкрат", "dewalt", "makita", "bosch", "car ", "vacuum", "реєстратор"),
+    ),
+    (
+        "Power & Energy",
+        ("зарядна станц", "lifepo4", "акумулятор", "дбж", "інвертор", "инвертор", "генератор", "power station", "ecoflow", "bluetti", "vtoman", "growatt", "батаре", "ліхтар", "фонар", "прожектор"),
+    ),
+    (
+        "Apparel & Footwear",
+        ("куртка", "костюм", "халат", "кросівк", "кроссовк", "дутик", "чобіт", "чобот", "черевик", "взутт", "пуховик", "парка", "штани", "легінс", "термобілизн", "одяг", "шапка", "шкарпетк", "kross", "fason", "коригуюч", "білизн", "shapewear"),
+    ),
+    (
+        "Garden & Pest",
+        ("сад", "город", "шланг", "розпилювач", "оприскувач", "комар", "сітка", "гризун", "миш", "бур'ян", "насінн", "добрив", "теплиц", "ліхтар садов"),
+    ),
+    (
+        "Health & Posture",
+        ("масажер", "масаж", "ортопед", "коректор", "постав", "бандаж", "спин", "шиї", "суглоб", "тонометр", "термометр", "матрац", "подуш", "грілк", "massag", "anatomic", "posture", "massgun"),
+    ),
+    (
+        "Beauty & Care",
+        ("крем", "сироват", "сиворот", "маск", "шампунь", "плойк", "фен", "тример", "бритв", "епілятор", "манікюр", "зубн", "відбілюв", "космет", "beauty", "skin", "hair"),
+    ),
+    (
+        "Pet Care",
+        ("тварин", "собак", "кіт", "кішк", "котів", "кошен", "корм", "поводок", "шийник", "іграшка для домашніх", "pet", "dog", "cat", "улюблен"),
+    ),
+    (
+        "Home & Kitchen",
+        ("кух", "кавовар", "блендер", "сковород", "каструл", "відкривач", "консерв", "ніж", "ножів", "терка", "мультивар", "овочеріз", "постіль", "плед", "ковдр", "швабр", "органайзер", "обігрівач", "кондиціонер", "датчик", "чадного", "лампа", "kitchen", "linen", "sunset"),
+    ),
+    (
+        "Smart Gadgets",
+        ("смарт", "годинник", "smartwatch", "камера", "відео", "навушник", "колонк", "принтер", "проектор", "wifi", "bluetooth", "датчик руху", "трекер", "гаджет"),
+    ),
+    (
+        "Sports & Kids",
+        ("дитяч", "іграшк", "конструктор", "фітнес", "тренажер", "гантел", "вело", "самокат", "рюкзак", "туризм", "намет", "спальник", "fitness"),
+    ),
+)
+
+
+def infer_cod_category(*texts: str) -> str:
+    """Infer a concise product category label from offer/ad/domain text."""
+    blob = " ".join(str(t or "").strip().lower() for t in texts if t)
+    if not blob:
+        return "General COD"
+    for label, keywords in _COD_CATEGORY_RULES:
+        if any(kw in blob for kw in keywords):
+            return label
+    for cfg in CURATED_CATEGORIES.values():
+        for field in ("ua", "en", "pl", "label"):
+            token = cfg.get(field, "").strip().lower()
+            if token and token in blob:
+                return cfg["label"]
+    return "General COD"
+
 
 class AdRecord(BaseModel):
     """Normalized active ad or discovered live product record."""

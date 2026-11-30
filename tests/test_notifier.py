@@ -111,8 +111,13 @@ class TestNotifier(unittest.IsolatedAsyncioTestCase):
             paths = export_reports([report], tmp_dir, base_name="test_spy")
             csv_file = Path(paths["csv"])
             json_file = Path(paths["json"])
+            md_file = Path(paths["md"])
             self.assertTrue(csv_file.exists())
             self.assertTrue(json_file.exists())
+            self.assertTrue(md_file.exists())
+            md_body = md_file.read_text(encoding="utf-8")
+            self.assertIn("| Item Name | Category | Price | Est. Spend | Link |", md_body)
+            self.assertIn("Massager Pro", md_body)
 
             df = pd.read_csv(csv_file)
             self.assertEqual(len(df), 1)
