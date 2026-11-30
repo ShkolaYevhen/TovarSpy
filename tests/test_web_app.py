@@ -38,34 +38,34 @@ class TestWebApp(unittest.TestCase):
         resp_page = self.client.get("/spy/")
         self.assertEqual(resp_page.status_code, 200)
         self.assertIn("TovarSpy", resp_page.text)
+        self.assertNotIn("Tyver Ad Spy", resp_page.text)
+        self.assertNotIn("tab-tyver", resp_page.text)
+        self.assertNotIn("tyverModeIgamingBtn", resp_page.text)
         for marker in (
+            "UA COD Search Engine",
+            "/api/cod-hunter/sites",
+            "/api/cod-hunter/export.csv",
+            "/api/cod-hunter/export.md",
+            "/api/cod-hunter/cleanup-junk",
             "/api/scan",
-            "/api/super-parse",
             "/api/img",
-            "/api/trends",
             "/api/tyver/quota",
             "/api/tyver/search",
             "/api/yml-feeds",
-            "/api/export/csv",
             "/api/alert",
             "/api/simulate",
             "/api/tg-channels",
-            "5-Stage Ad-First",
-            "Tyver Ad Spy",
-            "No verified wholesale match yet",
-            "toggleTrendsBtn",
+            "codWholesaleDrawer",
             "handleImgFallback",
             "COD Lander",
-            "thMaxAge",
-            "thMinSpend",
+            "srchCategoryPills",
+            "srchSortBy",
         ):
             self.assertIn(marker, resp_page.text)
-        self.assertIn('id="trendsRow" style="display:none;', resp_page.text)
-        self.assertNotIn("loadTrendsForGeo();\n      loadTyverQuota", resp_page.text)
 
         resp_root_page = self.client.get("/")
         self.assertEqual(resp_root_page.status_code, 200)
-        self.assertIn("/api/scan", resp_root_page.text)
+        self.assertIn("/api/cod-hunter/sites", resp_root_page.text)
 
     def test_config_and_report_endpoints(self) -> None:
         cfg_resp = self.client.get("/api/config")

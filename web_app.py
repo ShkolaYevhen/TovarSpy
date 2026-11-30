@@ -12,7 +12,7 @@ from typing import Any, Literal, Optional
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -33,6 +33,7 @@ from storage import (
     list_tg_channels,
     list_watchlist,
     list_yml_feeds,
+    query_cod_catalog,
     remove_watchlist,
     seed_default_channels,
     upsert_tg_channel,
@@ -199,6 +200,52 @@ class CodCleanupRequest(BaseModel):
 
     dry_run: bool = True
     delete: bool = False
+
+
+class CodCatalogQuery:
+    """Shared filter & sort parameters for COD catalog listing and exports."""
+
+    def __init__(
+        self,
+        search: str = Query(default=""),
+        category: str = Query(default=""),
+        tld: str = Query(default=""),
+        cod_only: bool = Query(default=False),
+        min_price: Optional[float] = Query(default=None, ge=0),
+        max_price: Optional[float] = Query(default=None, ge=0),
+        min_spend: Optional[float] = Query(default=None, ge=0),
+        min_days: Optional[int] = Query(default=None, ge=0),
+        min_ads: Optional[int] = Query(default=None, ge=0),
+        min_cod_score: Optional[int] = Query(default=None, ge=0, le=100),
+        sort_by: Literal["cod_score", "spend", "days", "ads", "price_asc", "price_desc", "recent"] = Query(default="cod_score"),
+    ) -> None:
+        self.search = search
+        self.category = category
+        self.tld = tld
+        self.cod_only = cod_only
+        self.min_price = min_price
+        self.max_price = max_price
+        self.min_spend = min_spend
+        self.min_days = min_days
+        self.min_ads = min_ads
+        self.min_cod_score = min_cod_score
+        self.sort_by = sort_by
+
+    def as_kwargs(self, limit: int) -> dict[str, Any]:
+        return {
+            "search": self.search,
+            "category": self.category,
+            "tld": self.tld,
+            "cod_only": self.cod_only,
+            "min_price": self.min_price,
+            "max_price": self.max_price,
+            "min_spend": self.min_spend,
+            "min_days": self.min_days,
+            "min_ads": self.min_ads,
+            "min_cod_score": self.min_cod_score,
+            "sort_by": self.sort_by,
+            "limit": limit,
+        }
 
 
 class AppState:
@@ -838,34 +885,27 @@ def create_app(
 
     @fastapi_app.get("/api/cod-hunter/sites")
     async def cod_hunter_sites(
-        search: str = Query(default=""),
-        tld: str = Query(default=""),
-        cod_only: bool = Query(default=False),
+        filters: CodCatalogQuery = Depends(),
         limit: int = Query(default=500, ge=1, le=2000),
     ) -> dict[str, Any]:
-        items = list_cod_sites(
-            state.settings.DB_PATH,
-            search=search,
-            tld=tld,
-            cod_only=cod_only,
-            limit=limit,
-        )
+        res = query_cod_catalog(state.settings.DB_PATH, **filters.as_kwargs(limit))
         stats = get_cod_catalog_stats(state.settings.DB_PATH)
-        return {"items": items, "stats": stats, "count": len(items)}
+        items = res["items"]
+        return {
+            "items": items,
+            "sites": items,
+            "stats": stats,
+            "categories": res["categories"],
+            "count": len(items),
+            "total": res["total"],
+        }
 
     @fastapi_app.get("/api/cod-hunter/export.csv")
     async def export_cod_hunter_csv(
-        search: str = Query(default=""),
-        tld: str = Query(default=""),
-        cod_only: bool = Query(default=False),
+        filters: CodCatalogQuery = Depends(),
+        limit: int = Query(default=2000, ge=1, le=5000),
     ) -> StreamingResponse:
-        rows = list_cod_sites(
-            state.settings.DB_PATH,
-            search=search,
-            tld=tld,
-            cod_only=cod_only,
-            limit=2000,
-        )
+        rows = list_cod_sites(state.settings.DB_PATH, **filters.as_kwargs(limit))
         buf = io.StringIO()
         writer = csv.writer(buf)
         writer.writerow([
@@ -880,6 +920,7 @@ def create_app(
             "cod_score",
             "cod_signals",
             "title",
+            "category",
             "price",
             "currency",
             "fb_pixel",
@@ -901,6 +942,7 @@ def create_app(
                 r.get("cod_score", 0),
                 ", ".join(signals) if isinstance(signals, list) else str(signals),
                 r.get("title", ""),
+                r.get("category", ""),
                 r.get("price") if r.get("price") is not None else "",
                 r.get("currency", ""),
                 r.get("fb_pixel", ""),
@@ -918,18 +960,10 @@ def create_app(
 
     @fastapi_app.get("/api/cod-hunter/export.md")
     async def export_cod_hunter_md(
-        search: str = Query(default=""),
-        tld: str = Query(default=""),
-        cod_only: bool = Query(default=False),
+        filters: CodCatalogQuery = Depends(),
         limit: int = Query(default=2000, ge=1, le=5000),
     ) -> StreamingResponse:
-        rows = list_cod_sites(
-            state.settings.DB_PATH,
-            search=search,
-            tld=tld,
-            cod_only=cod_only,
-            limit=limit,
-        )
+        rows = list_cod_sites(state.settings.DB_PATH, **filters.as_kwargs(limit))
         md_bytes = format_cod_sites_markdown(rows).encode("utf-8")
         return StreamingResponse(
             io.BytesIO(md_bytes),

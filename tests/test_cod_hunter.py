@@ -545,6 +545,99 @@ class TestCodHunterWebEndpoints(unittest.TestCase):
         self.assertEqual(deleted["junk_count"], 3)
         self.assertEqual(len(list_cod_sites(self.db_path, include_junk=True)), 2)
 
+    def test_cod_sites_rich_filters_cyrillic_search_facets_and_sort(self) -> None:
+        upsert_cod_site(
+            {
+                "domain": "jacket-hot.store",
+                "root_domain": "jacket-hot.store",
+                "tld": ".store",
+                "landing_url": "https://jacket-hot.store/",
+                "ad_count": 20,
+                "max_active_days": 12,
+                "est_spend_14d_usd": 1200.0,
+                "is_cod_lander": True,
+                "cod_score": 95,
+                "title": "КУРТКА ЕВРО ЗИМА",
+                "price": 1999.0,
+                "currency": "UAH",
+                "probe_status": "ok",
+            },
+            db_path=self.db_path,
+        )
+        upsert_cod_site(
+            {
+                "domain": "pet-toy.space",
+                "root_domain": "pet-toy.space",
+                "tld": ".space",
+                "landing_url": "https://pet-toy.space/",
+                "ad_count": 6,
+                "max_active_days": 5,
+                "est_spend_14d_usd": 450.0,
+                "is_cod_lander": True,
+                "cod_score": 82,
+                "title": "Іграшка для собак та котів",
+                "price": 399.0,
+                "currency": "UAH",
+                "probe_status": "ok",
+            },
+            db_path=self.db_path,
+        )
+        upsert_cod_site(
+            {
+                "domain": "saw-pro.shop",
+                "root_domain": "saw-pro.shop",
+                "tld": ".shop",
+                "landing_url": "https://saw-pro.shop/",
+                "ad_count": 11,
+                "max_active_days": 8,
+                "est_spend_14d_usd": 780.0,
+                "is_cod_lander": True,
+                "cod_score": 88,
+                "title": "Акумуляторна пила 12V",
+                "price": 2500.0,
+                "currency": "UAH",
+                "probe_status": "ok",
+            },
+            db_path=self.db_path,
+        )
+
+        # Case-insensitive Cyrillic search + category enrichment & facets
+        cyr_res = self.client.get("/spy/api/cod-hunter/sites", params={"search": "куртка"})
+        self.assertEqual(cyr_res.status_code, 200)
+        cyr_body = cyr_res.json()
+        self.assertEqual(cyr_body["total"], 1)
+        self.assertEqual(cyr_body["items"][0]["domain"], "jacket-hot.store")
+        self.assertEqual(cyr_body["items"][0]["category"], "Apparel & Footwear")
+        self.assertEqual(cyr_body["categories"]["Apparel & Footwear"], 1)
+
+        # Facets + multi-filter (min_spend, min_days, price range, min_cod_score, category)
+        all_res = self.client.get("/api/cod-hunter/sites", params={"sort_by": "price_asc"}).json()
+        self.assertEqual([i["domain"] for i in all_res["items"]], ["pet-toy.space", "jacket-hot.store", "saw-pro.shop"])
+        self.assertEqual(
+            all_res["categories"],
+            {"Apparel & Footwear": 1, "Auto & Tools": 1, "Pet Care": 1},
+        )
+
+        flt = self.client.get(
+            "/spy/api/cod-hunter/sites",
+            params={"min_spend": 600, "min_days": 7, "min_price": 1500, "max_price": 2200, "min_cod_score": 85},
+        ).json()
+        self.assertEqual([i["domain"] for i in flt["items"]], ["jacket-hot.store"])
+
+        by_cat = self.client.get("/api/cod-hunter/sites", params={"category": "Pet Care"}).json()
+        self.assertEqual([i["domain"] for i in by_cat["items"]], ["pet-toy.space"])
+
+        by_ads = self.client.get("/api/cod-hunter/sites", params={"sort_by": "ads"}).json()
+        self.assertEqual([i["domain"] for i in by_ads["items"]], ["jacket-hot.store", "saw-pro.shop", "pet-toy.space"])
+
+        # Filtered CSV export includes category header and sorted/filtered rows
+        csv_res = self.client.get("/api/cod-hunter/export.csv", params={"category": "Auto & Tools", "min_ads": 10})
+        self.assertEqual(csv_res.status_code, 200)
+        csv_txt = csv_res.content.decode("utf-8-sig")
+        self.assertIn(",category,", csv_txt)
+        self.assertIn("saw-pro.shop", csv_txt)
+        self.assertNotIn("jacket-hot.store", csv_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

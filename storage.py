@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
+from config import infer_cod_category
+
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS cache_entries (
     cache_key TEXT PRIMARY KEY,
@@ -447,21 +449,27 @@ def _row_to_cod_site(row: sqlite3.Row) -> dict[str, Any]:
         signals = json.loads(raw_signals) if isinstance(raw_signals, str) else list(raw_signals)
     except ValueError:
         signals = []
+    title = row["title"] or ""
+    sample_ad_title = row["sample_ad_title"] or ""
+    source_query = row["source_query"] or ""
+    domain = row["domain"] or ""
+    landing_url = row["landing_url"] or ""
     return {
-        "domain": row["domain"],
+        "domain": domain,
         "root_domain": row["root_domain"],
         "tld": row["tld"],
-        "landing_url": row["landing_url"],
+        "landing_url": landing_url,
         "ad_count": int(row["ad_count"] or 0),
         "max_active_days": int(row["max_active_days"] or 0),
         "sample_ad_url": row["sample_ad_url"],
-        "sample_ad_title": row["sample_ad_title"],
+        "sample_ad_title": sample_ad_title,
         "fb_pixel": row["fb_pixel"],
-        "source_query": row["source_query"],
+        "source_query": source_query,
+        "category": infer_cod_category(title, sample_ad_title, source_query, domain, landing_url),
         "is_cod_lander": bool(row["is_cod_lander"]),
         "cod_score": int(row["cod_score"] or 0),
         "cod_signals": signals,
-        "title": row["title"],
+        "title": title,
         "price": row["price"],
         "currency": row["currency"],
         "image_url": row["image_url"],
@@ -589,15 +597,82 @@ def upsert_cod_site(site: dict[str, Any], db_path: Optional[str | Path] = None) 
     return _row_to_cod_site(saved)
 
 
-def list_cod_sites(
+def _sort_cod_items(items: list[dict[str, Any]], sort_by: str) -> list[dict[str, Any]]:
+    key_name = (sort_by or "cod_score").strip().lower()
+    if key_name == "spend":
+        return sorted(
+            items,
+            key=lambda r: (float(r.get("est_spend_14d_usd") or 0.0), int(r.get("ad_count") or 0), int(r.get("cod_score") or 0)),
+            reverse=True,
+        )
+    if key_name == "days":
+        return sorted(
+            items,
+            key=lambda r: (int(r.get("max_active_days") or 0), float(r.get("est_spend_14d_usd") or 0.0), int(r.get("cod_score") or 0)),
+            reverse=True,
+        )
+    if key_name == "ads":
+        return sorted(
+            items,
+            key=lambda r: (int(r.get("ad_count") or 0), float(r.get("est_spend_14d_usd") or 0.0), int(r.get("cod_score") or 0)),
+            reverse=True,
+        )
+    if key_name == "price_asc":
+        return sorted(
+            items,
+            key=lambda r: (
+                0 if r.get("price") is not None and float(r["price"]) > 0 else 1,
+                float(r["price"]) if r.get("price") is not None else float("inf"),
+                -int(r.get("cod_score") or 0),
+            ),
+        )
+    if key_name == "price_desc":
+        return sorted(
+            items,
+            key=lambda r: (
+                1 if r.get("price") is not None and float(r["price"]) > 0 else 0,
+                float(r["price"]) if r.get("price") is not None else -1.0,
+                int(r.get("cod_score") or 0),
+            ),
+            reverse=True,
+        )
+    if key_name == "recent":
+        return sorted(
+            items,
+            key=lambda r: (str(r.get("last_seen_at") or ""), int(r.get("cod_score") or 0)),
+            reverse=True,
+        )
+    return sorted(
+        items,
+        key=lambda r: (
+            1 if r.get("is_cod_lander") else 0,
+            int(r.get("cod_score") or 0),
+            float(r.get("est_spend_14d_usd") or 0.0),
+            int(r.get("ad_count") or 0),
+            str(r.get("last_seen_at") or ""),
+        ),
+        reverse=True,
+    )
+
+
+def query_cod_catalog(
     db_path: Optional[str | Path] = None,
+    *,
     search: str = "",
+    category: str = "",
     tld: str = "",
     cod_only: bool = False,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    min_spend: Optional[float] = None,
+    min_days: Optional[int] = None,
+    min_ads: Optional[int] = None,
+    min_cod_score: Optional[int] = None,
+    sort_by: str = "cod_score",
     limit: int = 500,
     include_junk: bool = False,
-) -> list[dict[str, Any]]:
-    """Query discovered COD websites from SQLite ordered by COD quality, spend & ad scale."""
+) -> dict[str, Any]:
+    """Query COD sites with full Unicode search, multi-facet filters, sorting, and category facets."""
     target_db = db_path or _DEFAULT_DB_PATH
     init_db(target_db)
     clauses: list[str] = []
@@ -612,23 +687,102 @@ def list_cod_sites(
             clean_tld = f".{clean_tld}"
         clauses.append("LOWER(tld) = ?")
         params.append(clean_tld)
-    clean_search = (search or "").strip().lower()
-    if clean_search:
-        like = f"%{clean_search}%"
-        clauses.append(
-            "(LOWER(domain) LIKE ? OR LOWER(root_domain) LIKE ? OR LOWER(title) LIKE ? OR LOWER(sample_ad_title) LIKE ? OR fb_pixel LIKE ?)"
-        )
-        params.extend([like, like, like, like, like])
+    if min_price is not None:
+        clauses.append("price IS NOT NULL AND price >= ?")
+        params.append(float(min_price))
+    if max_price is not None:
+        clauses.append("price IS NOT NULL AND price <= ?")
+        params.append(float(max_price))
+    if min_spend is not None and float(min_spend) > 0:
+        clauses.append("est_spend_14d_usd >= ?")
+        params.append(float(min_spend))
+    if min_days is not None and int(min_days) > 0:
+        clauses.append("max_active_days >= ?")
+        params.append(int(min_days))
+    if min_ads is not None and int(min_ads) > 0:
+        clauses.append("ad_count >= ?")
+        params.append(int(min_ads))
+    if min_cod_score is not None and int(min_cod_score) > 0:
+        clauses.append("cod_score >= ?")
+        params.append(int(min_cod_score))
 
     sql = "SELECT * FROM cod_sites"
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)
-    sql += " ORDER BY is_cod_lander DESC, cod_score DESC, est_spend_14d_usd DESC, ad_count DESC, last_seen_at DESC LIMIT ?"
-    params.append(max(1, int(limit)))
 
     with _connect(target_db) as conn:
-        rows = conn.execute(sql, tuple(params)).fetchall()
-    return [_row_to_cod_site(r) for r in rows]
+        raw_rows = conn.execute(sql, tuple(params)).fetchall()
+
+    decoded = [_row_to_cod_site(r) for r in raw_rows]
+    clean_search = (search or "").strip().casefold()
+    if clean_search:
+        decoded = [
+            r for r in decoded
+            if clean_search in " ".join([
+                str(r.get("domain") or ""),
+                str(r.get("root_domain") or ""),
+                str(r.get("title") or ""),
+                str(r.get("sample_ad_title") or ""),
+                str(r.get("source_query") or ""),
+                str(r.get("fb_pixel") or ""),
+                str(r.get("category") or ""),
+            ]).casefold()
+        ]
+
+    cat_counts: dict[str, int] = {}
+    for r in decoded:
+        c = str(r.get("category") or "General COD")
+        cat_counts[c] = cat_counts.get(c, 0) + 1
+    categories = dict(sorted(cat_counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    clean_cat = (category or "").strip().casefold()
+    if clean_cat:
+        decoded = [r for r in decoded if str(r.get("category") or "").strip().casefold() == clean_cat]
+
+    sorted_rows = _sort_cod_items(decoded, sort_by)
+    total_matching = len(sorted_rows)
+    capped = sorted_rows[: max(1, int(limit))]
+    return {
+        "items": capped,
+        "categories": categories,
+        "total": total_matching,
+    }
+
+
+def list_cod_sites(
+    db_path: Optional[str | Path] = None,
+    search: str = "",
+    tld: str = "",
+    cod_only: bool = False,
+    limit: int = 500,
+    include_junk: bool = False,
+    *,
+    category: str = "",
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    min_spend: Optional[float] = None,
+    min_days: Optional[int] = None,
+    min_ads: Optional[int] = None,
+    min_cod_score: Optional[int] = None,
+    sort_by: str = "cod_score",
+) -> list[dict[str, Any]]:
+    """Query discovered COD websites from SQLite ordered by COD quality, spend & ad scale."""
+    return query_cod_catalog(
+        db_path,
+        search=search,
+        category=category,
+        tld=tld,
+        cod_only=cod_only,
+        min_price=min_price,
+        max_price=max_price,
+        min_spend=min_spend,
+        min_days=min_days,
+        min_ads=min_ads,
+        min_cod_score=min_cod_score,
+        sort_by=sort_by,
+        limit=limit,
+        include_junk=include_junk,
+    )["items"]
 
 
 def get_cod_catalog_stats(db_path: Optional[str | Path] = None) -> dict[str, Any]:

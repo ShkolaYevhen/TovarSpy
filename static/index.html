@@ -315,8 +315,8 @@
     <div class="brand">
       <div class="brand-mark">TS</div>
       <div>
-        <div class="brand-title">TovarSpy — Ukraine Wholesale &amp; Tyver Ad Spy</div>
-        <div class="brand-sub">Prom.ua Опт · OLX Опт · Bigl.ua · UA Telegram Drops · Tyver.io iGaming &amp; UA Ads</div>
+        <div class="brand-title">TovarSpy — Ukraine COD Search &amp; Wholesale</div>
+        <div class="brand-sub">686+ UA COD Landers · Prom.ua Опт · OLX Опт · Bigl.ua · UA Telegram Drops · Deep COD Hunter</div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -337,221 +337,155 @@
 
   <main class="container">
     <nav class="tabs-bar">
-      <button class="tab-btn active" data-tab="radar" type="button">🇺🇦 5-Stage Ad-First Arbitrage</button>
+      <button class="tab-btn active" data-tab="search" type="button">🇺🇦 UA COD Search Engine</button>
       <button class="tab-btn" data-tab="hunter" type="button">🕷️ COD Hunter (100+)</button>
-      <button class="tab-btn" data-tab="tyver" type="button">🎰 Tyver Ad Spy / iGaming</button>
       <button class="tab-btn" data-tab="yml" type="button">📦 YML Wholesale Feeds</button>
       <button class="tab-btn" data-tab="simulator" type="button">UA COD Profit Simulator</button>
       <button class="tab-btn" data-tab="channels" type="button">UA Telegram Drops</button>
       <button class="tab-btn" data-tab="watchlist" type="button">Watchlist &amp; History</button>
     </nav>
 
-    <!-- TAB 1: VISUAL PRODUCT RADAR -->
-    <section class="tab-view active" id="tab-radar">
+    <!-- TAB 1: UA COD SEARCH ENGINE (INSTANT ZERO-COST CATALOG + LIVE TYVER UA E-COM) -->
+    <section class="tab-view active" id="tab-search">
       <section class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Live Products Found</div>
-          <div class="kpi-value" id="kpiTotal">0</div>
-          <div class="kpi-sub" id="kpiLiveSub">0 live items · 0 winners</div>
+          <div class="kpi-label">Catalog UA Sites</div>
+          <div class="kpi-value" id="srchKpiTotal">0</div>
+          <div class="kpi-sub" id="srchKpiSpend">$0 tracked 14d spend</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Winning Offers</div>
-          <div class="kpi-value text-win" id="kpiWinners">0</div>
-          <div class="kpi-sub" id="kpiWinRate">0% pass winner threshold</div>
+          <div class="kpi-label">Verified COD Landers</div>
+          <div class="kpi-value text-win" id="srchKpiConfirmed">0</div>
+          <div class="kpi-sub">Confirmed order form / +380 / UAH</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Avg / Peak Score</div>
-          <div class="kpi-value text-accent" id="kpiAvgScore">0.0</div>
-          <div class="kpi-sub mono" id="kpiTopScore">Peak Opportunity: 0.0 / 100</div>
+          <div class="kpi-label">Active Categories</div>
+          <div class="kpi-value text-accent" id="srchKpiCats">0</div>
+          <div class="kpi-sub">Classified across UA niches</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Peak / Avg Net Margin</div>
-          <div class="kpi-value" id="kpiPeakMargin">$0.00</div>
-          <div class="kpi-sub mono" id="kpiAvgMargin">Avg Net: $0.00</div>
+          <div class="kpi-label">Matching Results</div>
+          <div class="kpi-value" id="srchKpiMatches">0</div>
+          <div class="kpi-sub" id="srchKpiMatchSub">Instant $0 SQLite search</div>
         </div>
       </section>
 
-      <!-- Super-Parser Controls -->
-      <section class="panel">
-        <div class="panel-head">
-          <div class="panel-title">5-Stage Ad-First Arbitrage (Tyver 3–14d / 5+ Ads / $100+ Spend → COD Lander → Exact Retail &amp; Real UA Wholesale)</div>
-          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-            <label class="toggle-wrap">
-              <input type="checkbox" id="toggleMock" />
-              <span>Offline Demo Mode</span>
-            </label>
-            <button class="btn btn-sm" type="button" id="toggleTrendsBtn">📈 Показати Google Trends (опційно)</button>
-            <button class="btn btn-sm" type="button" id="toggleThresholdsBtn">Thresholds (3–14d / 5+ / $100+) ▾</button>
-            <button class="btn btn-sm" type="button" id="toggleBlocksBtn">Source Notes ▾</button>
-          </div>
-        </div>
-
-        <div class="runner-row">
-          <input class="input" id="scanQuery" type="text" placeholder="Optional niche keyword (leave blank for auto-discovered 3–14d UA COD products)..." />
-          <input class="input mono" id="scanProxy" type="text" placeholder="Optional proxy (http://user:pass@ip:port)" />
-          <button class="btn btn-primary" id="runScanBtn" type="button">Search Keyword</button>
-          <button class="btn btn-emerald" id="superParseBtn" type="button">⚡ Run 5-Stage Ad-First Spy</button>
-        </div>
-
-        <div class="chips-group" id="categoryChips"><span class="group-label">Categories:</span></div>
-
-        <div id="trendsRow" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
-          <div class="chips-group" id="trendsChips" style="flex:1;">
-            <span class="group-label">Google Trends:</span>
-          </div>
-          <select class="select" id="trendsGeo" style="width:110px;">
-            <option value="UA">Geo: UA</option>
-            <option value="PL">Geo: PL</option>
-            <option value="US">Geo: US</option>
-          </select>
-        </div>
-
-        <div class="diag-strip" id="diagnosticsStrip"></div>
-
-        <div class="thresholds-grid" id="thresholdsPanel" style="display:none;">
-          <div class="field"><label for="thMinDays">Min Active Days (3+)</label><input class="input" id="thMinDays" type="number" min="1" step="1" value="3" /></div>
-          <div class="field"><label for="thMaxAge">Max Age Days (≤14)</label><input class="input" id="thMaxAge" type="number" min="3" step="1" value="14" /></div>
-          <div class="field"><label for="thMinSets">Min Ad Duplicates (5+)</label><input class="input" id="thMinSets" type="number" min="1" step="1" value="5" /></div>
-          <div class="field"><label for="thMinSpend">Min Est Spend ($100+)</label><input class="input" id="thMinSpend" type="number" min="0" step="10" value="100" /></div>
-          <div class="field"><label for="thShipping">Shipping Est ($)</label><input class="input" id="thShipping" type="number" min="0" step="0.1" /></div>
-          <div class="field"><label for="thCpa">Cross-Border CPA ($)</label><input class="input" id="thCpa" type="number" min="0" step="0.5" /></div>
-          <div class="field"><label for="thWinnerMin">Winner Net Margin ($)</label><input class="input" id="thWinnerMin" type="number" step="0.5" /></div>
-        </div>
-
-        <div id="externalBlocksPanel" style="display:none;border-top:1px solid var(--border);padding-top:12px;">
-          <div class="section-label">External Source Limits &amp; Setup Notes</div>
-          <div class="card-grid" id="externalBlocksGrid"></div>
-        </div>
-      </section>
-
-      <!-- Gallery & Table -->
-      <section class="panel">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <input class="input" id="filterSearch" type="text" placeholder="Filter products, sellers..." style="width:220px;" />
-            <select class="select" id="filterCategory" style="width:170px;"><option value="">All Categories</option></select>
-            <select class="select" id="filterSource" style="width:170px;">
-              <option value="">All UA Sources</option>
-              <option value="prom_wholesale">Prom.ua Опт</option>
-              <option value="olx_opt">OLX Опт/Дроп</option>
-              <option value="bigl_ua">Bigl.ua</option>
-              <option value="prom_ua">Prom.ua Retail</option>
-              <option value="olx_ua">OLX.ua Retail</option>
-              <option value="tyver">Tyver UA Ads</option>
-            </select>
-            <label class="toggle-wrap"><input type="checkbox" id="filterWinnersOnly" /><span>Winners Only</span></label>
-          </div>
-          <div class="toolbar-left">
-            <select class="select" id="sortField" style="width:195px;">
-              <option value="score">Sort: Opportunity Score</option>
-              <option value="ua">Sort: UA COD Net Profit</option>
-              <option value="margin">Sort: Net Margin ($)</option>
-              <option value="cogs">Sort: Lowest UA Wholesale</option>
-            </select>
-            <button class="btn btn-sm active-view" id="viewGalleryBtn" type="button">Gallery</button>
-            <button class="btn btn-sm" id="viewTableBtn" type="button">Table</button>
-          </div>
-        </div>
-
-        <div id="galleryContainer" class="gallery-grid">
-          <div class="loading-box" style="grid-column:1/-1;">Initializing live discovery...</div>
-        </div>
-
-        <div id="tableContainer" class="table-wrap" style="display:none;">
-          <table>
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Category &amp; Source</th>
-                <th>Score &amp; Verdict</th>
-                <th>UA COD Profit (₴ / $)</th>
-                <th>UA Wholesale → Retail</th>
-                <th>Links &amp; Actions</th>
-              </tr>
-            </thead>
-            <tbody id="offersBody"></tbody>
-          </table>
-        </div>
-      </section>
-    </section>
-
-    <!-- TAB 2: TYVER AD SPY / IGAMING -->
-    <section class="tab-view" id="tab-tyver">
       <section class="panel">
         <div class="panel-head">
           <div>
-            <div class="panel-title">Tyver.io Live Ad Spy — iGaming &amp; Ukraine E-Com Creatives</div>
-            <div class="prod-sub" id="tyverQuotaDetail">Checking Tyver.io account credits...</div>
+            <div class="panel-title">UA COD Offer &amp; Ad Search Engine (Zero-Cost Local Catalog Search)</div>
+            <div class="prod-sub">Search 686+ clean Ukrainian COD dropship items by Cyrillic/domain/FB pixel, category, UAH price range, ad spend, active days, and COD score — or expand live with Tyver UA E-Com.</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button class="btn btn-sm active-view" id="tyverModeIgamingBtn" type="button">🎰 iGaming (AI Gambling)</button>
-            <button class="btn btn-sm" id="tyverModeEcomBtn" type="button">🇺🇦 UA E-Com Ads</button>
+            <button class="btn btn-sm" id="srchLiveDiscoverToggle" type="button">⚡ Live Tyver UA E-Com ▾</button>
+            <button class="btn btn-sm" id="srchResetBtn" type="button">↺ Reset Filters</button>
+            <button class="btn btn-sm" id="srchExportCsvBtn" type="button">⬇ Export CSV</button>
+            <button class="btn btn-sm" id="srchExportMdBtn" type="button">📝 Export MD</button>
           </div>
         </div>
 
-        <div class="runner-row" style="grid-template-columns:minmax(200px,1.3fr) 150px 140px auto;">
-          <input class="input" id="tyverQuery" type="text" placeholder="Ad text search (optional for iGaming; e.g. масажер, casino, bonus)..." />
-          <input class="input mono" id="tyverCountries" type="text" value="UA" placeholder="Countries (UA,PL)" />
-          <input class="input mono" id="tyverMinDays" type="number" min="0" value="7" placeholder="Min active days" title="Minimum active days" />
-          <button class="btn btn-emerald" id="tyverSearchBtn" type="button">Search Tyver Live</button>
+        <div class="runner-row" style="grid-template-columns:minmax(220px,2fr) 170px 140px 185px auto;">
+          <input class="input" id="srchQuery" type="text" placeholder="Search Cyrillic title, domain, root farm, or FB pixel (e.g. куртка, масажер, zario)..." />
+          <select class="select" id="srchCategory"><option value="">All Categories</option></select>
+          <select class="select" id="srchTld">
+            <option value="">All TLDs</option>
+            <option value=".com.ua">.com.ua</option>
+            <option value=".shop">.shop</option>
+            <option value=".site">.site</option>
+            <option value=".website">.website</option>
+            <option value=".space">.space</option>
+            <option value=".store">.store</option>
+            <option value=".ua">.ua</option>
+            <option value=".fun">.fun</option>
+            <option value=".in.ua">.in.ua</option>
+            <option value=".online">.online</option>
+            <option value=".top">.top</option>
+          </select>
+          <select class="select" id="srchSortBy">
+            <option value="cod_score">Sort: Best COD Score</option>
+            <option value="spend">Sort: Highest 14d Spend ($)</option>
+            <option value="days">Sort: Longest Active (Days)</option>
+            <option value="ads">Sort: Most Ad Duplicates</option>
+            <option value="price_asc">Sort: Price Low → High</option>
+            <option value="price_desc">Sort: Price High → Low</option>
+            <option value="recent">Sort: Recently Seen</option>
+          </select>
+          <label class="toggle-wrap" style="padding:0 6px;">
+            <input type="checkbox" id="srchCodOnly" />
+            <span>Confirmed COD Only</span>
+          </label>
         </div>
 
-        <div class="thresholds-grid" id="tyverIgamingFilters" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-          <div class="field">
-            <label for="tyverAiAngle">AI Angle</label>
-            <select class="select" id="tyverAiAngle"><option value="">Any Angle</option></select>
-          </div>
-          <div class="field">
-            <label for="tyverGameType">Gambling Game Type</label>
-            <select class="select" id="tyverGameType">
-              <option value="">All Game Types</option>
-              <option value="Crash">Crash</option>
-              <option value="Slot">Slot</option>
-              <option value="Live">Live</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="tyverSort">Sort By</label>
-            <select class="select" id="tyverSort">
-              <option value="activity_days_amount">Longest Running (Days)</option>
-              <option value="impressions_from">Impressions</option>
-              <option value="creation_time">Newest Created</option>
-            </select>
-          </div>
+        <div class="thresholds-grid" style="grid-template-columns:repeat(6,minmax(0,1fr));border-top:none;padding-top:2px;">
+          <div class="field"><label for="srchMinPrice">Min Price (₴)</label><input class="input mono" id="srchMinPrice" type="number" min="0" step="50" placeholder="0" /></div>
+          <div class="field"><label for="srchMaxPrice">Max Price (₴)</label><input class="input mono" id="srchMaxPrice" type="number" min="0" step="50" placeholder="Any" /></div>
+          <div class="field"><label for="srchMinSpend">Min 14d Spend ($)</label><input class="input mono" id="srchMinSpend" type="number" min="0" step="20" placeholder="0" /></div>
+          <div class="field"><label for="srchMinDays">Min Active Days</label><input class="input mono" id="srchMinDays" type="number" min="0" step="1" placeholder="0" /></div>
+          <div class="field"><label for="srchMinAds">Min Ads</label><input class="input mono" id="srchMinAds" type="number" min="0" step="1" placeholder="0" /></div>
+          <div class="field"><label for="srchMinScore">Min COD Score</label><input class="input mono" id="srchMinScore" type="number" min="0" max="100" step="5" placeholder="0" /></div>
         </div>
 
-        <div class="thresholds-grid" id="tyverEcomFilters" style="display:none;grid-template-columns:repeat(2,minmax(0,1fr));">
-          <div class="field">
-            <label for="tyverCta">CTA Button</label>
-            <select class="select" id="tyverCta">
+        <div class="chips-group" id="srchCategoryPills">
+          <span class="group-label">Categories:</span>
+        </div>
+
+        <!-- Collapsible Live Tyver UA E-Com Panel (On-Demand Only — Zero iGaming) -->
+        <div id="srchLiveDiscoverPanel" style="display:none;border-top:1px solid var(--border);padding-top:14px;margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <div class="section-label" style="margin-bottom:2px;">Live Tyver UA E-Com Creative Query (Spends API Credits Only When Clicked)</div>
+              <div class="prod-sub" id="tyverQuotaDetail">Checking Tyver.io account credits...</div>
+            </div>
+            <button class="btn btn-sm" id="srchRunFullHunterLink" type="button">Open Full Deep COD Hunter ↗</button>
+          </div>
+          <div class="runner-row" style="grid-template-columns:minmax(200px,1.5fr) 130px 150px 150px auto;">
+            <input class="input" id="tyverUaQuery" type="text" placeholder="UA keyword (e.g. масажер, куртка, обігрівач)..." />
+            <input class="input mono" id="tyverUaMinDays" type="number" min="1" value="3" title="Min active days" placeholder="Min days" />
+            <select class="select" id="tyverUaCta">
               <option value="">Any CTA</option>
               <option value="Order Now">Order Now</option>
               <option value="Shop Now">Shop Now</option>
               <option value="Buy Now">Buy Now</option>
-              <option value="Learn More">Learn More</option>
             </select>
-          </div>
-          <div class="field">
-            <label for="tyverCms">Landing CMS</label>
-            <select class="select" id="tyverCms">
-              <option value="">Any CMS</option>
-              <option value="SHOPIFY">Shopify</option>
-              <option value="WOO_COMMERCE">WooCommerce</option>
-              <option value="OPEN_CART">OpenCart</option>
-              <option value="WORD_PRESS">WordPress</option>
+            <select class="select" id="tyverUaSort">
+              <option value="activity_days_amount">Longest Running</option>
+              <option value="impressions_from">Impressions</option>
+              <option value="creation_time">Newest Created</option>
             </select>
+            <button class="btn btn-emerald" id="tyverUaSearchBtn" type="button">Search Tyver UA Live</button>
           </div>
+          <div id="tyverUaMeta" class="prod-sub mono" style="margin-top:6px;"></div>
+          <div id="tyverUaGallery" class="gallery-grid" style="margin-top:10px;"></div>
         </div>
       </section>
 
       <section class="panel">
         <div class="toolbar">
-          <div class="prod-sub mono" id="tyverResultsMeta">Ready to query Tyver.io Public API</div>
-          <button class="btn btn-sm" id="tyverNextCursorBtn" type="button" style="display:none;">Load Next Cursor Page ▸</button>
+          <div class="prod-sub mono" id="srchResultsMeta">Loading UA COD catalog...</div>
+          <div class="toolbar-left">
+            <button class="btn btn-sm active-view" id="srchViewGalleryBtn" type="button">Cards</button>
+            <button class="btn btn-sm" id="srchViewTableBtn" type="button">Compact Table</button>
+          </div>
         </div>
-        <div id="tyverGallery" class="gallery-grid">
-          <div class="loading-box" style="grid-column:1/-1;">Click <b>Search Tyver Live</b> to inspect active iGaming or UA e-commerce creatives.</div>
+
+        <div id="srchGallery" class="gallery-grid">
+          <div class="loading-box" style="grid-column:1/-1;">Loading verified UA COD offers...</div>
+        </div>
+
+        <div id="srchTableWrap" class="table-wrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Offer &amp; Domain</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Ads · Days · 14d Spend</th>
+                <th>COD DNA</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="srchTableBody"></tbody>
+          </table>
         </div>
       </section>
     </section>
@@ -677,6 +611,7 @@
             <button class="btn btn-emerald" id="hunterStartBtn" type="button">🚀 Run Deep COD Hunter</button>
             <button class="btn" id="hunterStopBtn" type="button" style="display:none;border-color:rgba(244,63,94,0.5);color:#fb7185;">⏹ Stop</button>
             <button class="btn btn-sm" id="hunterRefreshBtn" type="button">↻ Refresh</button>
+            <button class="btn btn-sm" id="hunterCleanupBtn" type="button" title="Remove non-UA, Shopify, and charity junk without Tyver API calls">🧹 Clean Junk (No API)</button>
             <button class="btn btn-sm" id="hunterExportBtn" type="button">⬇ Export CSV</button>
             <button class="btn btn-sm" id="hunterExportMdBtn" type="button">📝 Export MD</button>
           </div>
@@ -804,6 +739,53 @@
     </aside>
   </div>
 
+  <!-- UA COD Wholesale & Margin Drawer -->
+  <div class="drawer-backdrop" id="codWholesaleDrawerBackdrop">
+    <aside class="drawer" id="codWholesaleDrawer" aria-label="UA COD Wholesale &amp; Margin Search">
+      <div class="drawer-head">
+        <div class="drawer-hero">
+          <img class="drawer-img" id="cwImg" alt="Offer" />
+          <div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="badge badge-win" id="cwCodBadge">COD</span>
+              <span class="badge badge-src" id="cwCatBadge">Category</span>
+            </div>
+            <div style="font-size:16px;font-weight:700;" id="cwTitle">UA COD Offer</div>
+            <div class="prod-sub mono" id="cwMeta"></div>
+          </div>
+        </div>
+        <button class="btn btn-sm" id="closeCwDrawerBtn" type="button">✕</button>
+      </div>
+
+      <div>
+        <div class="section-label">Target UA Wholesale Budget &amp; Lander Snapshot</div>
+        <div class="waterfall" id="cwSummaryBox"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-sm btn-primary" id="cwOpenSiteLink" target="_blank" rel="noopener noreferrer">Open COD Lander ↗</a>
+        <button class="btn btn-sm" id="cwLoadSimBtn" type="button">Load in Profit Simulator</button>
+        <button class="btn btn-sm btn-win" id="cwSaveWatchBtn" type="button">★ Save Watchlist</button>
+      </div>
+
+      <div>
+        <div class="section-label">Wholesale &amp; Drop Search Query (Auto-Extracted UA/RU Name)</div>
+        <div class="runner-row" style="grid-template-columns:1fr auto;">
+          <input class="input" id="cwQueryInput" type="text" placeholder="Clean product keyword..." />
+          <button class="btn btn-emerald" id="cwRunLiveScanBtn" type="button">⚡ Run Live Supplier Scan</button>
+        </div>
+        <div class="chips-group" id="cwSupplierLinks" style="margin-top:10px;"></div>
+      </div>
+
+      <div>
+        <div class="section-label">Live Supplier Scan Results (Prom.ua · OLX · Bigl · Telegram)</div>
+        <div class="supplier-list" id="cwLiveSuppliers">
+          <div class="prod-sub">Click a quick marketplace link above or hit <b>Run Live Supplier Scan</b> to search real Ukrainian wholesale prices for this offer.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -834,11 +816,11 @@
     const state = {
       config: null,
       report: null,
-      selectedCategories: new Set(),
-      viewMode: 'gallery',
-      tyverMode: 'igaming',
-      tyverCursor: null,
-      tyverItems: [],
+      srchViewMode: 'gallery',
+      codSites: [],
+      codByDomain: new Map(),
+      activeCodSite: null,
+      tyverUaItems: [],
     };
     const $ = (id) => document.getElementById(id);
 
@@ -863,257 +845,383 @@
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === `tab-${name}`));
+      if (name === 'search') loadCodSearchCatalog();
       if (name === 'hunter') { loadHunterStatus(); loadHunterSites(); }
-      if (name === 'tyver') { loadTyverQuota(); loadTyverFilters(); }
       if (name === 'yml') loadYmlFeeds();
       if (name === 'channels') loadTgChannels();
       if (name === 'watchlist') { loadWatchlist(); loadHistory(); }
     }
 
-    function renderCategoriesAndBlocks() {
-      const cats = state.config?.curated_categories || state.report?.curated_categories || {};
-      const wrap = $('categoryChips');
-      wrap.innerHTML = '<span class="group-label">Categories:</span>';
-      const fc = $('filterCategory');
-      const prevFc = fc.value;
-      fc.innerHTML = '<option value="">All Categories</option>';
+    function _srchFilterParams() {
+      const params = new URLSearchParams();
+      const map = [
+        ['search', $('srchQuery').value.trim()],
+        ['category', $('srchCategory').value.trim()],
+        ['tld', $('srchTld').value.trim()],
+        ['min_price', $('srchMinPrice').value.trim()],
+        ['max_price', $('srchMaxPrice').value.trim()],
+        ['min_spend', $('srchMinSpend').value.trim()],
+        ['min_days', $('srchMinDays').value.trim()],
+        ['min_ads', $('srchMinAds').value.trim()],
+        ['min_cod_score', $('srchMinScore').value.trim()],
+        ['sort_by', $('srchSortBy').value || 'cod_score'],
+      ];
+      map.forEach(([k, v]) => { if (v !== '') params.set(k, v); });
+      if ($('srchCodOnly').checked) params.set('cod_only', 'true');
+      return params;
+    }
 
-      Object.entries(cats).forEach(([key, cfg]) => {
+    let srchDebounceTimer = null;
+    function scheduleCodSearch() {
+      clearTimeout(srchDebounceTimer);
+      srchDebounceTimer = setTimeout(loadCodSearchCatalog, 180);
+    }
+
+    function renderSrchCategoryFacets(categories) {
+      const sel = $('srchCategory');
+      const prev = sel.value;
+      const entries = Object.entries(categories || {});
+      sel.innerHTML = '<option value="">All Categories</option>' + entries.map(([cat, cnt]) => `<option value="${esc(cat)}">${esc(cat)} (${cnt})</option>`).join('');
+      if (prev && entries.some(([cat]) => cat === prev)) sel.value = prev;
+
+      const wrap = $('srchCategoryPills');
+      const activeCat = sel.value;
+      wrap.innerHTML = '<span class="group-label">Categories:</span>';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `chip ${!activeCat ? 'active' : ''}`;
+      allBtn.textContent = `All (${entries.reduce((acc, [, n]) => acc + n, 0)})`;
+      allBtn.onclick = () => { sel.value = ''; loadCodSearchCatalog(); };
+      wrap.appendChild(allBtn);
+
+      entries.forEach(([cat, cnt]) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = `chip ${state.selectedCategories.has(key) ? 'active' : ''}`;
-        b.textContent = cfg.label;
+        b.className = `chip ${activeCat === cat ? 'active' : ''}`;
+        b.textContent = `${cat} (${cnt})`;
         b.onclick = () => {
-          state.selectedCategories.has(key) ? state.selectedCategories.delete(key) : state.selectedCategories.add(key);
-          renderCategoriesAndBlocks();
+          sel.value = (sel.value === cat) ? '' : cat;
+          loadCodSearchCatalog();
         };
         wrap.appendChild(b);
-
-        const opt = document.createElement('option');
-        opt.value = cfg.label;
-        opt.textContent = cfg.label;
-        fc.appendChild(opt);
-      });
-      fc.value = prevFc;
-
-      const blocks = state.report?.external_blocks || state.config?.external_blocks || [];
-      $('externalBlocksGrid').innerHTML = blocks.map((b) => `
-        <div class="mini-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>${esc(b.source)}</strong>
-            <span class="badge ${b.status === 'blocked' ? 'badge-loss' : 'badge-warn'}">${esc(b.status)}</span>
-          </div>
-          <div class="prod-sub">${esc(b.reason)}</div>
-          <div style="font-size:11px;color:var(--accent);">${esc(b.action)}</div>
-        </div>
-      `).join('');
-    }
-
-    function renderTrends(trends) {
-      const wrap = $('trendsChips');
-      wrap.innerHTML = '<span class="group-label">Google Trends:</span>';
-      if (!trends || !trends.length) {
-        wrap.innerHTML += '<span class="prod-sub">No trending feed loaded</span>';
-        return;
-      }
-      trends.slice(0, 8).forEach((t) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'chip trend';
-        b.textContent = t.traffic ? `${t.title} (${t.traffic})` : t.title;
-        b.onclick = () => { $('scanQuery').value = t.title; runScan(false); };
-        wrap.appendChild(b);
       });
     }
 
-    function renderDiagnostics() {
-      const diag = state.report?.source_diagnostics || {};
-      const strip = $('diagnosticsStrip');
-      const entries = Object.entries(diag);
-      if (!entries.length) {
-        strip.innerHTML = '';
-        return;
-      }
-      strip.innerHTML = entries.map(([src, msg]) => {
-        const cls = msg.startsWith('live:') ? 'ok' : (msg.startsWith('blocked') ? 'blk' : 'warn');
-        return `<span class="diag-chip ${cls}"><strong>${esc(src)}</strong>: ${esc(msg)}</span>`;
-      }).join('');
-    }
-
-    function renderSummary() {
-      const rep = state.report;
-      if (!rep) return;
-      const s = rep.summary || {};
-      const m = rep.meta || {};
-      const total = s.total || 0;
-      const winners = s.winners || 0;
-      $('kpiTotal').textContent = total;
-      $('kpiLiveSub').textContent = `${s.live_count || 0} live items · ${winners} winners`;
-      $('kpiWinners').textContent = winners;
-      $('kpiWinRate').textContent = `${total ? Math.round((winners / total) * 100) : 0}% pass winner margin`;
-      $('kpiAvgScore').textContent = Number(s.avg_opportunity_score || 0).toFixed(1);
-      $('kpiTopScore').textContent = `Peak Opportunity: ${Number(s.top_opportunity_score || 0).toFixed(1)} / 100`;
-      $('kpiPeakMargin').textContent = `$${Number(s.max_net_margin_usd || 0).toFixed(2)}`;
-      $('kpiAvgMargin').textContent = `Avg Net: $${Number(s.avg_net_margin_usd || 0).toFixed(2)}`;
-      $('modeDot').className = `status-dot ${m.mock ? 'mock' : ''}`;
-      $('modeText').textContent = m.mock ? 'Offline Demo' : 'UA Wholesale Live';
-      $('updatedAt').textContent = m.updated_at ? `Updated: ${new Date(m.updated_at).toLocaleTimeString()}` : 'Updated: —';
-      renderDiagnostics();
-      if ($('trendsRow').style.display !== 'none' && rep.trending_keywords && rep.trending_keywords.length) {
-        renderTrends(rep.trending_keywords);
-      }
-    }
-
-    function getFilteredProducts() {
-      const products = [...(state.report?.products || [])];
-      const q = $('filterSearch').value.trim().toLowerCase();
-      const cat = $('filterCategory').value;
-      const src = $('filterSource').value;
-      const winnersOnly = $('filterWinnersOnly').checked;
-      const sortBy = $('sortField').value;
-
-      const filtered = products.filter((item) => {
-        if (winnersOnly && !item.margin.is_winner) return false;
-        if (cat && item.category !== cat) return false;
-        if (src && (item.source || item.ad.source) !== src) return false;
-        if (q) {
-          const blob = [item.landing.title, item.ad.page_name, item.category, item.source].join(' ').toLowerCase();
-          if (!blob.includes(q)) return false;
-        }
-        return true;
-      });
-      filtered.sort((a, b) => {
-        if (sortBy === 'margin') return b.margin.net_margin_usd - a.margin.net_margin_usd;
-        if (sortBy === 'ua') return (b.economics?.ua_cod_net_profit_usd ?? -999) - (a.economics?.ua_cod_net_profit_usd ?? -999);
-        if (sortBy === 'cogs') return a.margin.china_wholesale_price_usd - b.margin.china_wholesale_price_usd;
-        return (b.economics?.opportunity_score ?? 0) - (a.economics?.opportunity_score ?? 0);
-      });
-      return filtered;
-    }
-
-    function renderProducts() {
-      const rows = getFilteredProducts();
-      const gWrap = $('galleryContainer');
-      const tbody = $('offersBody');
-
-      if (!rows.length) {
-        gWrap.innerHTML = '<div class="loading-box" style="grid-column:1/-1;">No products match your filters. Click <b>⚡ Super Parse UA Wholesale</b> to fetch live Ukrainian wholesale &amp; retail offers.</div>';
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px;">No matching offers.</td></tr>';
+    function renderSrchResults(items, total) {
+      const gWrap = $('srchGallery');
+      const tbody = $('srchTableBody');
+      if (!items.length) {
+        gWrap.innerHTML = '<div class="loading-box" style="grid-column:1/-1;">No UA COD offers match these filters. Try clearing a filter or click ↺ Reset Filters.</div>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">No matching UA COD offers.</td></tr>';
         return;
       }
 
-      gWrap.innerHTML = rows.map((item) => {
-        const ad = item.ad, l = item.landing, m = item.margin, e = item.economics || {};
-        const score = Number(e.opportunity_score || 0);
-        const hasWs = item.wholesale_match_status !== 'none' && item.wholesale_uah != null;
-        const uaProfUsd = hasWs ? Number(e.ua_cod_net_profit_usd || 0) : null;
-        const uaProfUah = hasWs ? Number(item.ua_net_profit_uah ?? e.ua_net_profit_uah ?? 0) : null;
-        const wsUah = hasWs ? Number(item.wholesale_uah) : null;
-        const retUah = item.retail_uah != null ? Number(item.retail_uah) : (m.retail_price_usd > 0 ? Number(m.retail_price_usd * 41.67) : null);
-        const rawPrimary = item.image_url || l.image_url || ad.ad_creative_image_url;
-        const rawFallback = item.fallback_image_url || l.fallback_image_url || ad.ad_creative_image_url || '';
-        const pic = imgSrc(rawPrimary || rawFallback);
-        const fbArg = (rawFallback && rawFallback !== rawPrimary) ? rawFallback : '';
-        const prodUrl = item.product_url || l.final_url || l.url;
-        const supUrl = item.supplier_url || item.prom_wholesale_url || item.yml_url || item.bigl_url;
-        const compAds = Number(item.total_matching_ads || ad.active_ad_sets || 1);
-        const compStores = Number(item.competitor_advertisers || 1);
-        const cumDays = Number(item.cumulative_active_days || ad.days_running || 0);
-        const estSpend = Number(item.est_spend_usd ?? ad.est_spend_usd ?? 0);
-        const isCod = Boolean(item.is_cod_lander ?? l.is_cod_lander);
-        const codScore = Number(item.cod_score ?? l.cod_score ?? 0);
-        const codSignals = (item.cod_signals || l.cod_signals || []).join(', ');
-        const matchTop = (item.suppliers && item.suppliers[0]?.match_score) ? `${Number(item.suppliers[0].match_score).toFixed(0)}% match` : '';
-        let storeHost = '';
-        try { const pu = new URL(prodUrl); storeHost = pu.host.replace(/^www\./, '') + (/^\/p\/\d+/.test(pu.pathname) ? pu.pathname.match(/^\/p\/\d+/)[0] : ''); } catch (_) {}
-
+      gWrap.innerHTML = items.map((r) => {
+        const url = r.landing_url || `https://${r.domain}/`;
+        const title = r.title || r.sample_ad_title || r.domain;
+        const cat = r.category || 'General COD';
+        const priceStr = r.price != null && Number(r.price) > 0 ? `${Math.round(Number(r.price)).toLocaleString()} ${esc(r.currency || 'UAH')}` : '—';
+        const spend = Math.round(Number(r.est_spend_14d_usd || 0));
+        const days = Number(r.max_active_days || 0);
+        const ads = Number(r.ad_count || 0);
+        const signals = Array.isArray(r.cod_signals) ? r.cod_signals.join(', ') : (r.cod_signals || '');
+        const pic = imgSrc(r.image_url);
         return `
-          <article class="product-card" data-ad-id="${esc(ad.ad_id)}">
-            <div class="card-media" onclick="openDrawer('${esc(ad.ad_id)}')">
-              <img src="${esc(pic)}" alt="${esc(l.title)}" loading="lazy" onerror="handleImgFallback(this,'${esc(fbArg)}')" />
+          <article class="product-card">
+            <div class="card-media" onclick="openCodWholesaleDrawer('${esc(r.domain)}')">
+              <img src="${esc(pic)}" alt="${esc(title)}" loading="lazy" onerror="handleImgFallback(this,'')" />
               <div class="media-top-left">
-                <span class="badge badge-win">${ad.days_running}d (3–14d)</span>
-                <span class="badge badge-src">${compAds} ads · ${compStores} stores</span>
-                ${estSpend > 0 ? `<span class="badge badge-win">~$${estSpend.toFixed(0)}</span>` : ''}
+                ${days > 0 ? `<span class="badge badge-src">${days}d</span>` : ''}
+                ${ads > 0 ? `<span class="badge badge-src">${ads} ads</span>` : ''}
+                ${spend > 0 ? `<span class="badge badge-win">~$${spend.toLocaleString()}</span>` : ''}
               </div>
               <div class="media-top-right">
-                <span class="score-pill ${scoreBadgeClass(score)}">${score.toFixed(0)}</span>
+                <span class="score-pill ${r.is_cod_lander ? 'badge-win' : scoreBadgeClass(Number(r.cod_score || 0))}">${Number(r.cod_score || 0)}</span>
               </div>
               <div class="media-bottom-left">
-                ${l.core_phrase ? `<span class="badge">${esc(l.core_phrase)}</span>` : ''}
-                ${isCod ? `<span class="badge badge-win" title="COD Score ${codScore}: ${esc(codSignals)}">COD Lander</span>` : ''}
-                ${matchTop ? `<span class="badge badge-win">${esc(matchTop)}</span>` : ''}
+                <span class="badge">${esc(cat)}</span>
+                ${r.is_cod_lander ? `<span class="badge badge-win" title="${esc(signals)}">COD Lander</span>` : ''}
               </div>
             </div>
             <div class="card-body">
-              <div class="card-title" onclick="openDrawer('${esc(ad.ad_id)}')" title="${esc(l.title)}">${esc(l.title || 'Untitled Product')}</div>
+              <div class="card-title" onclick="openCodWholesaleDrawer('${esc(r.domain)}')" title="${esc(title)}">${esc(title)}</div>
               <div class="card-meta">
-                <span>${esc(storeHost || ad.page_name)} · ∑ ${cumDays}d${estSpend > 0 ? ` · ~$${estSpend.toFixed(0)} spend` : ''}</span>
-                <span class="mono">${hasWs ? `Опт <b>${wsUah.toFixed(0)}₴</b> → ` : ''}Retail <b>${retUah != null ? retUah.toFixed(0) + '₴' : '—'}</b></span>
+                <span>${esc(r.domain)}${r.fb_pixel ? ` · px:${esc(r.fb_pixel)}` : ''}</span>
+                <span class="mono"><b>${priceStr}</b></span>
               </div>
-              ${hasWs ? `
-              <div class="profit-strip">
-                <div class="profit-box">
-                  <span class="profit-label">UA COD Net (Verified)</span>
-                  <span class="profit-val ${uaProfUsd >= 0 ? 'text-win' : 'text-loss'}">${uaProfUah.toFixed(0)}₴ ($${uaProfUsd.toFixed(2)})</span>
-                </div>
-                <div class="profit-box">
-                  <span class="profit-label">COD ROI · Spread</span>
-                  <span class="profit-val text-accent">${Number(e.ua_cod_roi_pct || 0).toFixed(0)}% · ${(retUah != null ? (retUah - wsUah).toFixed(0) + '₴' : '—')}</span>
-                </div>
-              </div>` : `
-              <div class="profit-strip" style="grid-template-columns:1fr;border-color:rgba(245,158,11,0.4);">
-                <div class="profit-box">
-                  <span class="profit-label text-warn">Wholesale Status</span>
-                  <span class="profit-val text-warn" style="font-size:12px;">${esc(item.wholesale_match_note || 'No verified wholesale match yet')}${item.retail_min_uah ? ` · Market: ${Number(item.retail_min_uah).toFixed(0)}₴+` : ''}</span>
-                </div>
-              </div>`}
+              ${r.sample_ad_title && r.sample_ad_title !== title ? `<div class="prod-sub">${esc(r.sample_ad_title.slice(0, 95))}</div>` : ''}
               <div class="card-links">
-                <a class="btn btn-sm btn-primary" href="${esc(prodUrl)}" target="_blank" rel="noopener noreferrer">Ad Landing ↗</a>
-                ${hasWs && supUrl && supUrl !== prodUrl ? `<a class="btn btn-sm btn-emerald" href="${esc(supUrl)}" target="_blank" rel="noopener noreferrer">Verified Опт ↗</a>` : ''}
-                ${item.prom_url && item.prom_url !== prodUrl ? `<a class="btn btn-sm" href="${esc(item.prom_url)}" target="_blank" rel="noopener noreferrer">Prom ↗</a>` : ''}
-                <button class="btn btn-sm" onclick="openDrawer('${esc(ad.ad_id)}')" type="button">Inspect</button>
-                <button class="btn btn-sm btn-win" onclick="saveWatchlistItem('${esc(ad.ad_id)}')" type="button">★</button>
+                <a class="btn btn-sm btn-primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Landing ↗</a>
+                <button class="btn btn-sm btn-emerald" onclick="openCodWholesaleDrawer('${esc(r.domain)}')" type="button">🔍 Wholesale / Margin</button>
+                <button class="btn btn-sm btn-win" onclick="saveCodWatchlist('${esc(r.domain)}')" type="button">★</button>
               </div>
             </div>
-          </article>`;
+          </article>
+        `;
       }).join('');
 
-      tbody.innerHTML = rows.map((item) => {
-        const ad = item.ad, l = item.landing, m = item.margin, e = item.economics || {};
-        const score = Number(e.opportunity_score || 0);
-        const rawPrimary = item.image_url || l.image_url || ad.ad_creative_image_url;
-        const rawFallback = item.fallback_image_url || l.fallback_image_url || ad.ad_creative_image_url || '';
-        const pic = imgSrc(rawPrimary || rawFallback);
-        const fbArg = (rawFallback && rawFallback !== rawPrimary) ? rawFallback : '';
-        const prodUrl = item.product_url || l.final_url || l.url;
-        const supUrl = item.supplier_url || item.prom_wholesale_url || item.yml_url;
-        const hasWs = item.wholesale_match_status !== 'none' && item.wholesale_uah != null;
-        const retUah = item.retail_uah != null ? `${Number(item.retail_uah).toFixed(0)}₴` : '—';
-        const estSpend = Number(item.est_spend_usd ?? ad.est_spend_usd ?? 0);
-        const isCod = Boolean(item.is_cod_lander ?? l.is_cod_lander);
+      tbody.innerHTML = items.map((r) => {
+        const url = r.landing_url || `https://${r.domain}/`;
+        const title = r.title || r.sample_ad_title || r.domain;
+        const priceStr = r.price != null && Number(r.price) > 0 ? `${Math.round(Number(r.price)).toLocaleString()} ${esc(r.currency || 'UAH')}` : '—';
+        const spend = Math.round(Number(r.est_spend_14d_usd || 0));
+        const signals = Array.isArray(r.cod_signals) ? r.cod_signals.slice(0, 3).join(', ') : '';
         return `
-          <tr onclick="openDrawer('${esc(ad.ad_id)}')">
+          <tr>
             <td>
               <div class="prod-cell">
-                <img class="prod-thumb" src="${esc(pic)}" alt="" onerror="handleImgFallback(this,'${esc(fbArg)}')" />
+                <img class="prod-thumb" src="${esc(imgSrc(r.image_url))}" alt="" loading="lazy" onerror="handleImgFallback(this,'')" />
                 <div>
-                  <div class="prod-title">${esc(l.title || 'Untitled')}</div>
-                  <div class="prod-sub">${esc(ad.page_name)} · ${ad.days_running}d (3–14d) · ${Number(item.total_matching_ads || 1)} ads${estSpend > 0 ? ` · ~$${estSpend.toFixed(0)}` : ''}</div>
+                  <div class="prod-title">${esc(title)}</div>
+                  <div class="prod-sub mono"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--accent);">${esc(r.domain)}</a>${r.fb_pixel ? ` · fbpixel=${esc(r.fb_pixel)}` : ''}</div>
                 </div>
               </div>
             </td>
-            <td><span class="badge badge-src">${esc(item.source || ad.source)}</span> ${isCod ? '<span class="badge badge-win">COD</span> ' : ''}<span class="prod-sub">${esc(l.core_phrase || item.category || '')}</span></td>
-            <td><span class="score-pill ${scoreBadgeClass(score)}">${score.toFixed(0)}</span> <span class="badge">${esc(e.recommended_model || 'UNVERIFIED')}</span></td>
-            <td class="mono">${hasWs ? `${Number(item.ua_net_profit_uah || 0).toFixed(0)}₴ ($${Number(e.ua_cod_net_profit_usd || 0).toFixed(2)})` : '<span class="text-warn">No verified wholesale</span>'}</td>
-            <td class="mono">${hasWs ? `${Number(item.wholesale_uah).toFixed(0)}₴ → ${retUah}` : `Retail ${retUah}`}</td>
-            <td onclick="event.stopPropagation()">
-              <a class="btn btn-sm" href="${esc(prodUrl)}" target="_blank" rel="noopener noreferrer">Open ↗</a>
-              ${hasWs && supUrl && supUrl !== prodUrl ? `<a class="btn btn-sm" href="${esc(supUrl)}" target="_blank" rel="noopener noreferrer">Опт ↗</a>` : ''}
-              <button class="btn btn-sm btn-win" onclick="saveWatchlistItem('${esc(ad.ad_id)}')" type="button">★</button>
+            <td><span class="badge">${esc(r.category || 'General COD')}</span></td>
+            <td class="mono">${priceStr}</td>
+            <td class="mono">${Number(r.ad_count || 0)} ads · ${Number(r.max_active_days || 0)}d · $${spend.toLocaleString()}</td>
+            <td>
+              ${r.is_cod_lander ? `<span class="badge badge-win">COD ${r.cod_score || 0}</span>` : `<span class="badge badge-src">${esc(r.probe_status || 'unprobed')}</span>`}
+              ${signals ? `<div class="prod-sub">${esc(signals)}</div>` : ''}
             </td>
-          </tr>`;
+            <td>
+              <button class="btn btn-sm btn-emerald" onclick="openCodWholesaleDrawer('${esc(r.domain)}')" type="button">🔍 Wholesale</button>
+              <button class="btn btn-sm btn-win" onclick="saveCodWatchlist('${esc(r.domain)}')" type="button">★</button>
+            </td>
+          </tr>
+        `;
       }).join('');
+    }
+
+    async function loadCodSearchCatalog() {
+      try {
+        const params = _srchFilterParams();
+        params.set('limit', '500');
+        const res = await fetch(apiUrl(`/api/cod-hunter/sites?${params.toString()}`));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const stats = data.stats || {};
+        const items = data.items || [];
+        const cats = data.categories || {};
+        state.codSites = items;
+        state.codByDomain = new Map(items.map((r) => [r.domain, r]));
+
+        $('srchKpiTotal').textContent = Number(stats.total_sites || 0).toLocaleString();
+        $('srchKpiSpend').textContent = `$${Math.round(Number(stats.total_est_spend_14d_usd || 0)).toLocaleString()} tracked 14d spend`;
+        $('srchKpiConfirmed').textContent = Number(stats.confirmed_cod_sites || 0).toLocaleString();
+        $('srchKpiCats').textContent = Object.keys(cats).length;
+        $('srchKpiMatches').textContent = Number(data.total ?? items.length).toLocaleString();
+        $('srchResultsMeta').textContent = `Showing ${items.length} of ${Number(data.total ?? items.length).toLocaleString()} UA COD offers`;
+        $('updatedAt').textContent = stats.last_seen_at ? `Catalog: ${new Date(stats.last_seen_at).toLocaleDateString()}` : 'Catalog: Live';
+
+        renderSrchCategoryFacets(cats);
+        renderSrchResults(items, data.total ?? items.length);
+      } catch (err) {
+        $('srchResultsMeta').textContent = `Load error: ${err.message}`;
+      }
+    }
+
+    function extractCleanUaKeyword(rawTitle) {
+      let s = String(rawTitle || '').replace(/https?:\/\/\S+/gi, ' ').replace(/[🔥💥❄️❗️⚡⭐★✔️✅🚚📞👑💎🎁🆕💯]+/g, ' ');
+      s = s.replace(/(?:ціна|акція|знижка|хит|топ|розпродаж|оплата\s+при\s+отриманні|наложений\s+платіж|нова\s+пошта|kross\s+market|-\d+%|\d+\s*(?:грн|uah|₴))/gi, ' ');
+      s = s.replace(/[|—–/\\()\[\]«»"']+/g, ' ').replace(/\s+/g, ' ').trim();
+      return s.split(' ').slice(0, 6).join(' ').trim();
+    }
+
+    function openCodWholesaleDrawer(domain) {
+      const r = state.codByDomain.get(domain);
+      if (!r) return;
+      state.activeCodSite = r;
+      const title = r.title || r.sample_ad_title || r.domain;
+      const url = r.landing_url || `https://${r.domain}/`;
+      const uahPrice = r.price != null && Number(r.price) > 0 && (r.currency || 'UAH') === 'UAH' ? Number(r.price) : 0;
+      const estDropUah = uahPrice > 0 ? Math.round(uahPrice * 0.38) : 350;
+      const estNetUah = uahPrice > 0 ? Math.round((uahPrice - estDropUah) * 0.78 - 145) : 0;
+
+      $('cwImg').onerror = () => handleImgFallback($('cwImg'), '');
+      $('cwImg').src = imgSrc(r.image_url);
+      $('cwCodBadge').textContent = r.is_cod_lander ? `COD Score ${r.cod_score || 0}` : (r.probe_status || 'unprobed');
+      $('cwCatBadge').textContent = r.category || 'General COD';
+      $('cwTitle').textContent = title;
+      $('cwMeta').textContent = `${r.domain} · ${Number(r.ad_count || 0)} ads · ${Number(r.max_active_days || 0)}d active · ~$${Math.round(Number(r.est_spend_14d_usd || 0))} / 14d`;
+      $('cwOpenSiteLink').href = url;
+
+      $('cwSummaryBox').innerHTML = `
+        <div class="wf-row"><span>Lander Retail Price</span><span class="mono">${uahPrice > 0 ? `${uahPrice.toLocaleString()} UAH` : '—'}</span></div>
+        <div class="wf-row"><span>Target UA Wholesale (~38%)</span><span class="mono text-accent">≤ ${estDropUah.toLocaleString()} UAH</span></div>
+        <div class="wf-row"><span>Est. Net Profit (@22% return, $3.50 CPA)</span><span class="mono ${estNetUah > 0 ? 'text-win' : 'text-warn'}">${uahPrice > 0 ? `~${estNetUah.toLocaleString()} UAH / order` : 'Set price in Simulator'}</span></div>
+        <div class="wf-row"><span>Root Farm / Pixel</span><span class="mono">${esc(r.root_domain || r.domain)}${r.fb_pixel ? ` · px:${esc(r.fb_pixel)}` : ''}</span></div>
+      `;
+
+      const cleanQ = extractCleanUaKeyword(title) || r.domain.split('.')[0];
+      $('cwQueryInput').value = cleanQ;
+      renderCwSupplierLinks(cleanQ);
+      $('cwLiveSuppliers').innerHTML = '<div class="prod-sub">Click a quick UA supplier search pill above or hit <b>Run Live Supplier Scan</b> to fetch live Prom.ua / OLX / Telegram prices.</div>';
+      $('codWholesaleDrawerBackdrop').classList.add('open');
+    }
+    window.openCodWholesaleDrawer = openCodWholesaleDrawer;
+
+    function renderCwSupplierLinks(q) {
+      const enc = encodeURIComponent(q || '');
+      const links = [
+        ['Prom.ua Опт', `https://prom.ua/ua/search?search_term=${enc}&sale_type=wholesale`],
+        ['OLX Опт/Дроп', `https://www.olx.ua/uk/list/q-${encodeURIComponent((q + ' опт').trim())}/`],
+        ['Bigl.ua', `https://bigl.ua/ua/search?search_term=${enc}`],
+        ['Hotline.ua', `https://hotline.ua/ua/sr/?q=${enc}`],
+        ['Google UA Дроп/Опт', `https://www.google.com/search?q=${encodeURIComponent(q + ' опт дропшипінг україна')}`],
+        ['Prom Retail', `https://prom.ua/ua/search?search_term=${enc}`],
+      ];
+      $('cwSupplierLinks').innerHTML = links.map(([lbl, href]) => `<a class="chip" href="${href}" target="_blank" rel="noopener noreferrer">${esc(lbl)} ↗</a>`).join('');
+    }
+
+    async function runCwLiveSupplierScan() {
+      const q = $('cwQueryInput').value.trim();
+      if (!q) return;
+      renderCwSupplierLinks(q);
+      const btn = $('cwRunLiveScanBtn');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Scanning UA Wholesale...';
+      $('cwLiveSuppliers').innerHTML = '<div class="loading-box">Scanning Prom.ua Опт, OLX Опт, Bigl.ua &amp; Telegram drop channels...</div>';
+      try {
+        const res = await fetch(apiUrl('/api/scan'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: q,
+            countries: ['UA'],
+            sources: ['prom_wholesale', 'olx_opt', 'bigl_ua', 'prom_ua'],
+            mock: false,
+            skip_china: true,
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const products = data.products || [];
+        const suppliers = [];
+        const tgOffers = [];
+        products.forEach((p) => {
+          (p.suppliers || []).forEach((s) => suppliers.push(s));
+          (p.tg_offers || []).forEach((t) => tgOffers.push(t));
+        });
+        if (!suppliers.length && !tgOffers.length) {
+          $('cwLiveSuppliers').innerHTML = '<div class="prod-sub">No strict automatic wholesale match returned for this query — use the 1-click Prom.ua / OLX / Google UA Опт links above.</div>';
+          return;
+        }
+        const supHtml = suppliers.slice(0, 8).map((s) => `
+          <div class="supplier-card">
+            <div class="supplier-top">
+              <strong>${esc(s.supplier_name || s.source)} <span class="badge badge-src">${esc(s.source)}</span></strong>
+              <span class="mono text-win">${s.wholesale_price_uah ? `${Number(s.wholesale_price_uah).toFixed(0)}₴` : `$${Number(s.wholesale_price_usd || 0).toFixed(2)}`}</span>
+            </div>
+            <div class="prod-sub">${esc(s.product_title)}</div>
+            <a href="${esc(s.product_url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;">Open Supplier ↗</a>
+          </div>
+        `).join('');
+        const tgHtml = tgOffers.slice(0, 5).map((t) => `
+          <div class="supplier-card best">
+            <div class="supplier-top">
+              <strong>@${esc(t.channel)} (Telegram Drop)</strong>
+              <span class="mono text-win">Drop: ${t.drop_price_uah}₴ → RRP: ${t.rrc_price_uah}₴</span>
+            </div>
+            <div class="prod-sub">${esc(t.title)}</div>
+            <a href="${esc(t.post_url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;">Open Telegram Post ↗</a>
+          </div>
+        `).join('');
+        $('cwLiveSuppliers').innerHTML = tgHtml + supHtml;
+      } catch (err) {
+        $('cwLiveSuppliers').innerHTML = `<div class="prod-sub text-loss">Supplier scan error: ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    async function saveCodWatchlist(domain) {
+      const r = state.codByDomain.get(domain);
+      if (!r) return;
+      await fetch(apiUrl('/api/watchlist'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_key: `cod:${r.domain}`,
+          title: r.title || r.sample_ad_title || r.domain,
+          target_market: 'UA',
+          opportunity_score: Number(r.cod_score || 0),
+          report: r,
+        }),
+      });
+      showToast(`Saved "${r.domain}" to Watchlist.`, true);
+    }
+    window.saveCodWatchlist = saveCodWatchlist;
+
+    async function searchTyverUaLive() {
+      const btn = $('tyverUaSearchBtn');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Searching Tyver UA...';
+      $('tyverUaGallery').innerHTML = '<div class="loading-box" style="grid-column:1/-1;">Querying live UA E-Com creatives from Tyver.io...</div>';
+      try {
+        const res = await fetch(apiUrl('/api/tyver/search'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'ecom_ua',
+            query: $('tyverUaQuery').value.trim(),
+            countries: ['UA'],
+            activity_days_amount_gte: $('tyverUaMinDays').value ? Number($('tyverUaMinDays').value) : 3,
+            cta: $('tyverUaCta').value || null,
+            sort: $('tyverUaSort').value || 'activity_days_amount',
+            page_size: 18,
+          }),
+        });
+        const data = await res.json();
+        if (data.quota && data.quota.ok) {
+          $('tyverTopText').textContent = `Tyver ${data.quota.tariff || 'API'}: ${Number(data.quota.remainder_views || 0).toLocaleString()} views`;
+          $('tyverQuotaDetail').textContent = `Active Plan: ${data.quota.tariff || 'PRO'} · Remaining Views: ${Number(data.quota.remainder_views || 0).toLocaleString()}`;
+        }
+        if (!data.ok) {
+          $('tyverUaMeta').textContent = `Error: ${data.error || 'Failed'}`;
+          $('tyverUaGallery').innerHTML = '';
+          return;
+        }
+        const items = data.items || [];
+        $('tyverUaMeta').textContent = `Returned ${items.length} of ${Number(data.total || items.length).toLocaleString()} live UA E-Com creatives`;
+        $('tyverUaGallery').innerHTML = items.map((c) => `
+          <article class="product-card">
+            <div class="card-media">
+              <img src="${esc(imgSrc(c.thumbnail_url || c.image_url))}" alt="${esc(c.title)}" loading="lazy" onerror="handleImgFallback(this,'')" />
+              <div class="media-top-left">
+                <span class="badge badge-win">${Number(c.activity_days || 0)}d</span>
+                ${c.cta ? `<span class="badge">${esc(c.cta)}</span>` : ''}
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(c.title || c.page_name)}</div>
+              <div class="card-meta"><span>${esc(c.page_name)}</span><span class="mono">${esc(c.target_domain || '')}</span></div>
+              <div class="card-links">
+                ${c.landing_url ? `<a class="btn btn-sm btn-primary" href="${esc(c.landing_url)}" target="_blank" rel="noopener">Landing ↗</a>` : ''}
+              </div>
+            </div>
+          </article>
+        `).join('') || '<div class="loading-box" style="grid-column:1/-1;">No matching UA E-Com creatives found.</div>';
+      } catch (err) {
+        showToast(`Tyver error: ${err.message}`, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    async function sendAlert(adId) {
+      const useMock = !(state.config && state.config.telegram_configured);
+      const res = await fetch(apiUrl('/api/alert'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ad_id: adId, mock: useMock }),
+      });
+      const data = await res.json();
+      showToast(data.sent ? `Telegram alert ${data.mock ? 'previewed' : 'sent'} for ${adId}.` : `Alert skipped for ${adId}.`, data.sent);
     }
 
     function openDrawer(adId) {
@@ -1347,101 +1455,27 @@
       if (!res.ok) return;
       const scan = await res.json();
       state.report = { ...(state.report || {}), meta: { query: scan.query, countries: scan.countries, mock: false, updated_at: scan.created_at }, products: scan.reports || [] };
-      renderSummary();
-      renderProducts();
-      switchTab('radar');
+      if ((scan.reports || []).length) {
+        openDrawer(scan.reports[0].ad.ad_id);
+      } else {
+        switchTab('search');
+        if (scan.query) { $('srchQuery').value = scan.query; loadCodSearchCatalog(); }
+      }
       showToast(`Loaded scan #${id} (${(scan.reports || []).length} items).`, true);
     }
     window.restoreScan = restoreScan;
 
-    async function runScan(superMode = false) {
-      const btn = superMode ? $('superParseBtn') : $('runScanBtn');
-      const prevTxt = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = superMode ? 'Super Parsing Live Sources...' : 'Searching Live...';
-      if (!(state.report?.products || []).length) {
-        $('galleryContainer').innerHTML = '<div class="loading-box" style="grid-column:1/-1;">Scanning active 3–14d UA COD ads, landing DNA, Hotline/Prom &amp; real UA wholesale...</div>';
-      }
-      try {
-        const endpoint = superMode ? '/api/super-parse' : '/api/scan';
-        const cats = Array.from(state.selectedCategories);
-        const res = await fetch(apiUrl(endpoint), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: $('scanQuery').value.trim(),
-            categories: cats.length ? cats : null,
-            super_parse: superMode,
-            geo: $('trendsGeo').value,
-            proxy_url: $('scanProxy').value.trim() || null,
-            mock: $('toggleMock').checked,
-            min_duration_days: Number($('thMinDays').value),
-            max_ad_age_days: Number($('thMaxAge').value),
-            min_active_ad_sets: Number($('thMinSets').value),
-            min_est_spend_usd: Number($('thMinSpend').value),
-            shipping_cost_est_usd: Number($('thShipping').value),
-            est_cpa_usd: Number($('thCpa').value),
-            winner_net_margin_usd: Number($('thWinnerMin').value),
-          }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        state.report = await res.json();
-        renderCategoriesAndBlocks();
-        renderSummary();
-        renderProducts();
-        showToast(`Loaded ${state.report.summary.total} products (${state.report.summary.live_count || 0} live).`, true);
-      } catch (err) {
-        showToast(`Scan failed: ${err.message}`, false);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = prevTxt;
-      }
-    }
-
-    async function sendAlert(adId) {
-      const useMock = !(state.config && state.config.telegram_configured);
-      const res = await fetch(apiUrl('/api/alert'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ad_id: adId, mock: useMock }),
-      });
-      const data = await res.json();
-      showToast(data.sent ? `Telegram alert ${data.mock ? 'previewed' : 'sent'} for ${adId}.` : `Alert skipped for ${adId}.`, data.sent);
-    }
-
-    async function loadTrendsForGeo() {
-      try {
-        const res = await fetch(apiUrl(`/api/trends?geo=${encodeURIComponent($('trendsGeo').value)}`));
-        const data = await res.json();
-        renderTrends(data.trends || []);
-      } catch (_) {}
-    }
-
     async function loadInitial() {
-      $('exportCsvBtn').href = apiUrl('/api/export/csv');
+      $('exportCsvBtn').href = apiUrl('/api/cod-hunter/export.csv');
       $('exportJsonBtn').href = apiUrl('/api/export/json');
-      $('exportMdBtn').href = apiUrl('/api/export/md');
-      const [cfgRes, repRes] = await Promise.all([fetch(apiUrl('/api/config')), fetch(apiUrl('/api/report'))]);
-      state.config = await cfgRes.json();
-      state.report = await repRes.json();
-
-      $('thMinDays').value = state.config.min_duration_days;
-      $('thMaxAge').value = state.config.max_ad_age_days ?? 14;
-      $('thMinSets').value = state.config.min_active_ad_sets;
-      $('thMinSpend').value = state.config.min_est_spend_usd ?? 100;
-      $('thShipping').value = state.config.shipping_cost_est_usd;
-      $('thCpa').value = state.config.est_cpa_usd;
-      $('thWinnerMin').value = state.config.winner_net_margin_usd;
-
-      renderCategoriesAndBlocks();
-      renderSummary();
-      renderProducts();
+      $('exportMdBtn').href = apiUrl('/api/cod-hunter/export.md');
+      try {
+        const cfgRes = await fetch(apiUrl('/api/config'));
+        state.config = await cfgRes.json();
+      } catch (_) {}
+      await loadCodSearchCatalog();
       loadTyverQuota();
       runSimulation();
-
-      if (!(state.report?.products || []).length) {
-        await runScan(true);
-      }
     }
 
     async function loadTyverQuota() {
@@ -1460,132 +1494,6 @@
           $('tyverQuotaDetail').textContent = q.error || 'TYVER_API_KEY not configured';
         }
       } catch (_) {}
-    }
-
-    async function loadTyverFilters() {
-      if (loadTyverFilters._loaded) return;
-      try {
-        const res = await fetch(apiUrl('/api/tyver/filters'));
-        const d = await res.json();
-        const angles = d.filters?.ai_angle || [];
-        const sel = $('tyverAiAngle');
-        if (angles.length) {
-          sel.innerHTML = '<option value="">Any Angle</option>' + angles.map((a) => `<option value="${esc(a.value)}">${esc(a.name || a.value)}</option>`).join('');
-          loadTyverFilters._loaded = true;
-        }
-      } catch (_) {}
-    }
-
-    function setTyverMode(mode) {
-      state.tyverMode = mode;
-      state.tyverCursor = null;
-      $('tyverModeIgamingBtn').classList.toggle('active-view', mode === 'igaming');
-      $('tyverModeEcomBtn').classList.toggle('active-view', mode === 'ecom_ua');
-      $('tyverIgamingFilters').style.display = mode === 'igaming' ? 'grid' : 'none';
-      $('tyverEcomFilters').style.display = mode === 'ecom_ua' ? 'grid' : 'none';
-    }
-
-    async function searchTyver(append = false) {
-      const btn = $('tyverSearchBtn');
-      const prev = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Querying Tyver...';
-      if (!append) {
-        state.tyverCursor = null;
-        $('tyverGallery').innerHTML = '<div class="loading-box" style="grid-column:1/-1;">Fetching live creatives from Tyver.io...</div>';
-      }
-      try {
-        const countriesRaw = $('tyverCountries').value.trim();
-        const countries = countriesRaw ? countriesRaw.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : ['UA'];
-        const payload = {
-          mode: state.tyverMode,
-          query: $('tyverQuery').value.trim(),
-          countries,
-          activity_days_amount_gte: $('tyverMinDays').value ? Number($('tyverMinDays').value) : null,
-          sort: $('tyverSort').value || 'activity_days_amount',
-          cursor: append ? state.tyverCursor : null,
-          page_size: 24,
-        };
-        if (state.tyverMode === 'igaming') {
-          payload.ai_category = 'GAMBLING';
-          payload.ai_angle = $('tyverAiAngle').value || null;
-          payload.ai_gambling_game_type = $('tyverGameType').value || null;
-        } else {
-          payload.cta = $('tyverCta').value || null;
-          payload.cms = $('tyverCms').value || null;
-        }
-        const res = await fetch(apiUrl('/api/tyver/search'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (data.quota && data.quota.ok) {
-          $('tyverTopText').textContent = `Tyver ${data.quota.tariff || 'API'}: ${Number(data.quota.remainder_views || 0).toLocaleString()} views`;
-          $('tyverQuotaDetail').textContent = `Active Plan: ${data.quota.tariff || 'PRO'} · Remaining Views: ${Number(data.quota.remainder_views || 0).toLocaleString()}`;
-        }
-        if (!data.ok) {
-          $('tyverResultsMeta').textContent = `Error: ${data.error || 'Request failed'}`;
-          $('tyverGallery').innerHTML = `<div class="loading-box" style="grid-column:1/-1;">${esc(data.error || 'Unable to fetch Tyver creatives.')}</div>`;
-          $('tyverNextCursorBtn').style.display = 'none';
-          return;
-        }
-        state.tyverCursor = data.cursor || null;
-        const incoming = data.items || [];
-        state.tyverItems = append ? [...state.tyverItems, ...incoming] : incoming;
-        $('tyverResultsMeta').textContent = `Showing ${state.tyverItems.length} of ${Number(data.total || state.tyverItems.length).toLocaleString()} creatives (${state.tyverMode})`;
-        $('tyverNextCursorBtn').style.display = state.tyverCursor ? 'inline-flex' : 'none';
-        renderTyverCards();
-      } catch (err) {
-        showToast(`Tyver error: ${err.message}`, false);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = prev;
-      }
-    }
-
-    function renderTyverCards() {
-      const wrap = $('tyverGallery');
-      const items = state.tyverItems || [];
-      if (!items.length) {
-        wrap.innerHTML = '<div class="loading-box" style="grid-column:1/-1;">No creatives matched these Tyver filters.</div>';
-        return;
-      }
-      wrap.innerHTML = items.map((c) => {
-        const pic = imgSrc(c.thumbnail_url || c.image_url);
-        const days = Number(c.activity_days || 0);
-        const cntries = (c.countries || []).slice(0, 4).join(', ');
-        return `
-          <article class="product-card">
-            <div class="card-media">
-              <img src="${esc(pic)}" alt="${esc(c.title)}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_SVG}'" />
-              <div class="media-top-left">
-                <span class="badge badge-win">${days}d active</span>
-                <span class="badge badge-src">${esc(c.media_type || 'AD')}</span>
-              </div>
-              <div class="media-top-right">
-                ${c.cta ? `<span class="badge">${esc(c.cta)}</span>` : ''}
-              </div>
-              <div class="media-bottom-left">
-                ${cntries ? `<span class="badge">${esc(cntries)}</span>` : ''}
-                ${c.cms ? `<span class="badge">${esc(c.cms)}</span>` : ''}
-                ${c.ai_gambling_game_type ? `<span class="badge badge-warn">${esc(c.ai_gambling_game_type)}</span>` : ''}
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="card-title" title="${esc(c.title)}">${esc(c.title || c.page_name)}</div>
-              <div class="card-meta">
-                <span>${esc(c.page_name)}</span>
-                <span class="mono">${esc(c.target_domain || '')}</span>
-              </div>
-              <div class="prod-sub" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${esc(c.text || '')}</div>
-              <div class="card-links">
-                ${c.landing_url ? `<a class="btn btn-sm btn-primary" href="${esc(c.landing_url)}" target="_blank" rel="noopener noreferrer">Landing ↗</a>` : ''}
-                ${c.video_url ? `<a class="btn btn-sm btn-emerald" href="${esc(c.video_url)}" target="_blank" rel="noopener noreferrer">Video ↗</a>` : ''}
-              </div>
-            </div>
-          </article>`;
-      }).join('');
     }
 
     async function loadYmlFeeds() {
@@ -1793,10 +1701,86 @@
       window.location.href = apiUrl(`/api/cod-hunter/export.md${qs ? `?${qs}` : ''}`);
     }
 
+    async function runHunterCleanup() {
+      const res = await fetch(apiUrl('/api/cod-hunter/cleanup-junk'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dry_run: false, delete: false }),
+      });
+      const data = await res.json();
+      showToast(`Filtered ${data.junk_count || 0} junk sites (0 Tyver API credits used). ${data.kept_count || 0} UA sites kept.`, true);
+      loadHunterStatus();
+      loadHunterSites();
+      loadCodSearchCatalog();
+    }
+
     document.querySelectorAll('.tab-btn').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+
+    // UA COD Search Engine bindings
+    ['srchQuery', 'srchCategory', 'srchTld', 'srchSortBy', 'srchCodOnly', 'srchMinPrice', 'srchMaxPrice', 'srchMinSpend', 'srchMinDays', 'srchMinAds', 'srchMinScore'].forEach((id) => {
+      $(id).addEventListener('input', scheduleCodSearch);
+      $(id).addEventListener('change', loadCodSearchCatalog);
+    });
+    $('srchResetBtn').onclick = () => {
+      ['srchQuery', 'srchCategory', 'srchTld', 'srchMinPrice', 'srchMaxPrice', 'srchMinSpend', 'srchMinDays', 'srchMinAds', 'srchMinScore'].forEach((id) => { $(id).value = ''; });
+      $('srchSortBy').value = 'cod_score';
+      $('srchCodOnly').checked = false;
+      loadCodSearchCatalog();
+    };
+    $('srchExportCsvBtn').onclick = () => {
+      const qs = _srchFilterParams().toString();
+      window.location.href = apiUrl(`/api/cod-hunter/export.csv${qs ? `?${qs}` : ''}`);
+    };
+    $('srchExportMdBtn').onclick = () => {
+      const qs = _srchFilterParams().toString();
+      window.location.href = apiUrl(`/api/cod-hunter/export.md${qs ? `?${qs}` : ''}`);
+    };
+    $('srchViewGalleryBtn').onclick = () => {
+      state.srchViewMode = 'gallery';
+      $('srchGallery').style.display = 'grid';
+      $('srchTableWrap').style.display = 'none';
+      $('srchViewGalleryBtn').classList.add('active-view');
+      $('srchViewTableBtn').classList.remove('active-view');
+    };
+    $('srchViewTableBtn').onclick = () => {
+      state.srchViewMode = 'table';
+      $('srchGallery').style.display = 'none';
+      $('srchTableWrap').style.display = 'block';
+      $('srchViewTableBtn').classList.add('active-view');
+      $('srchViewGalleryBtn').classList.remove('active-view');
+    };
+    $('srchLiveDiscoverToggle').onclick = () => {
+      const p = $('srchLiveDiscoverPanel');
+      const open = p.style.display === 'none';
+      p.style.display = open ? 'block' : 'none';
+      $('srchLiveDiscoverToggle').textContent = open ? '⚡ Hide Tyver UA E-Com ▴' : '⚡ Live Tyver UA E-Com ▾';
+    };
+    $('srchRunFullHunterLink').onclick = () => switchTab('hunter');
+    $('tyverUaSearchBtn').onclick = searchTyverUaLive;
+
+    // Wholesale Drawer bindings
+    $('closeCwDrawerBtn').onclick = () => $('codWholesaleDrawerBackdrop').classList.remove('open');
+    $('codWholesaleDrawerBackdrop').onclick = (e) => { if (e.target === $('codWholesaleDrawerBackdrop')) $('codWholesaleDrawerBackdrop').classList.remove('open'); };
+    $('cwQueryInput').addEventListener('input', () => renderCwSupplierLinks($('cwQueryInput').value.trim()));
+    $('cwRunLiveScanBtn').onclick = runCwLiveSupplierScan;
+    $('cwSaveWatchBtn').onclick = () => { if (state.activeCodSite) saveCodWatchlist(state.activeCodSite.domain); };
+    $('cwLoadSimBtn').onclick = () => {
+      const r = state.activeCodSite;
+      if (!r) return;
+      const uah = r.price != null && Number(r.price) > 0 && (r.currency || 'UAH') === 'UAH' ? Number(r.price) : 990;
+      $('simRrcUah').value = Math.round(uah);
+      $('simDropUah').value = Math.round(uah * 0.38);
+      $('simRetail').value = (uah / 41.67).toFixed(2);
+      $('codWholesaleDrawerBackdrop').classList.remove('open');
+      switchTab('simulator');
+      runSimulation();
+    };
+
+    // COD Hunter & Other tabs
     $('hunterStartBtn').onclick = startCodHunter;
     $('hunterStopBtn').onclick = stopCodHunter;
     $('hunterRefreshBtn').onclick = () => { loadHunterStatus(); loadHunterSites(); };
+    $('hunterCleanupBtn').onclick = runHunterCleanup;
     $('hunterExportBtn').onclick = exportHunterCsv;
     $('hunterExportMdBtn').onclick = exportHunterMd;
     ['hunterSearch', 'hunterTld', 'hunterCodOnly'].forEach((id) => {
@@ -1804,47 +1788,18 @@
       $(id).addEventListener('change', loadHunterSites);
     });
     $('addYmlBtn').onclick = addYmlFeed;
-    $('tyverModeIgamingBtn').onclick = () => setTyverMode('igaming');
-    $('tyverModeEcomBtn').onclick = () => setTyverMode('ecom_ua');
-    $('tyverSearchBtn').onclick = () => searchTyver(false);
-    $('tyverNextCursorBtn').onclick = () => searchTyver(true);
-    $('runScanBtn').onclick = () => runScan(false);
-    $('superParseBtn').onclick = () => runScan(true);
-    $('trendsGeo').onchange = () => { if ($('trendsRow').style.display !== 'none') loadTrendsForGeo(); };
-    $('toggleTrendsBtn').onclick = () => {
-      const row = $('trendsRow');
-      const open = row.style.display === 'none';
-      row.style.display = open ? 'flex' : 'none';
-      $('toggleTrendsBtn').textContent = open ? '📈 Приховати Google Trends' : '📈 Показати Google Trends (опційно)';
-      if (open) loadTrendsForGeo();
-    };
     $('runSimBtn').onclick = runSimulation;
     $('addTgBtn').onclick = addTgChannel;
-    $('toggleThresholdsBtn').onclick = () => { const p = $('thresholdsPanel'); p.style.display = p.style.display === 'none' ? 'grid' : 'none'; };
-    $('toggleBlocksBtn').onclick = () => { const p = $('externalBlocksPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; };
-    $('viewGalleryBtn').onclick = () => {
-      state.viewMode = 'gallery';
-      $('galleryContainer').style.display = 'grid';
-      $('tableContainer').style.display = 'none';
-      $('viewGalleryBtn').classList.add('active-view');
-      $('viewTableBtn').classList.remove('active-view');
-    };
-    $('viewTableBtn').onclick = () => {
-      state.viewMode = 'table';
-      $('galleryContainer').style.display = 'none';
-      $('tableContainer').style.display = 'block';
-      $('viewTableBtn').classList.add('active-view');
-      $('viewGalleryBtn').classList.remove('active-view');
-    };
-    ['filterSearch', 'filterCategory', 'filterSource', 'filterWinnersOnly', 'sortField'].forEach((id) => {
-      $(id).addEventListener('input', renderProducts);
-      $(id).addEventListener('change', renderProducts);
-    });
     $('srcTabChina').onclick = () => { $('drawerSuppliers').style.display = 'flex'; $('drawerTgOffers').style.display = 'none'; $('srcTabChina').classList.add('active-view'); $('srcTabTg').classList.remove('active-view'); };
     $('srcTabTg').onclick = () => { $('drawerSuppliers').style.display = 'none'; $('drawerTgOffers').style.display = 'flex'; $('srcTabTg').classList.add('active-view'); $('srcTabChina').classList.remove('active-view'); };
     $('closeDrawerBtn').onclick = () => $('drawerBackdrop').classList.remove('open');
     $('drawerBackdrop').onclick = (e) => { if (e.target === $('drawerBackdrop')) $('drawerBackdrop').classList.remove('open'); };
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('drawerBackdrop').classList.remove('open'); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        $('drawerBackdrop').classList.remove('open');
+        $('codWholesaleDrawerBackdrop').classList.remove('open');
+      }
+    });
 
     loadInitial().catch((err) => showToast(`Load error: ${err.message}`, false));
   </script>
