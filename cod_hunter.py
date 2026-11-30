@@ -11,8 +11,13 @@ from config import MAX_AD_AGE_DAYS, MIN_DURATION_DAYS, Settings, get_httpx_proxy
 from landing_parser import fetch_landing_page_fast
 from storage import get_cod_catalog_stats, list_cod_sites, upsert_cod_site
 from tyver_client import (
+    _CYRILLIC_RE,
+    _UA_COD_TEXT_HINT_RE,
+    _is_known_ua_host,
+    _is_ua_domain,
     _normalize_store_key,
     build_cod_expansion_specs,
+    classify_ua_cod_junk,
     estimate_ad_spend_usd,
     extract_registrable_root_domain,
     fetch_crtsh_subdomains,
@@ -184,6 +189,11 @@ class DeepCodHunter:
             domain_key = _normalize_store_key(landing_url)
             if not domain_key:
                 continue
+            host_only = domain_key.split("/", 1)[0]
+            if not _is_ua_domain(host_only) and not _is_known_ua_host(host_only):
+                ad_copy = f"{item.get('title') or ''} {item.get('text') or ''}".strip()
+                if not (_CYRILLIC_RE.search(ad_copy) or _UA_COD_TEXT_HINT_RE.search(f"{ad_copy} {landing_url}")):
+                    continue
             cid = str(item.get("id") or "")
             root = extract_registrable_root_domain(landing_url)
             tld = _extract_tld(root)
@@ -372,9 +382,24 @@ class DeepCodHunter:
                         fallback_image_url=fallback_img,
                     )
                     self.probed_count += 1
-                    if not parsed.title:
+                    final_url = parsed.final_url or target_url
+                    is_cod = bool(parsed.is_cod_lander and not parsed.is_generic_catalog)
+                    junk_reason = classify_ua_cod_junk(
+                        domain=row["domain"],
+                        sample_url=final_url,
+                        title=parsed.title or "",
+                        text=row.get("sample_ad_title") or "",
+                        currency=parsed.currency or "",
+                        cms_or_platform=parsed.platform,
+                        is_cod_lander=is_cod,
+                        cod_signals=parsed.cod_signals or [],
+                    )
+                    if junk_reason is not None:
+                        status = "filtered_junk"
+                        is_cod = False
+                    elif not parsed.title:
                         status = "unreachable"
-                    elif parsed.is_cod_lander and not parsed.is_generic_catalog:
+                    elif is_cod:
                         status = "ok"
                         self.confirmed_cod_run += 1
                     else:
@@ -383,8 +408,8 @@ class DeepCodHunter:
                     upsert_cod_site(
                         {
                             "domain": row["domain"],
-                            "landing_url": parsed.final_url or target_url,
-                            "is_cod_lander": bool(parsed.is_cod_lander and not parsed.is_generic_catalog),
+                            "landing_url": final_url,
+                            "is_cod_lander": is_cod,
                             "cod_score": int(parsed.cod_score or 0),
                             "cod_signals": parsed.cod_signals or [],
                             "title": parsed.title or "",

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from cod_hunter import DeepCodHunter
 from config import LandingPageData, Settings, infer_cod_category
-from storage import get_cod_catalog_stats, init_db, list_cod_sites, upsert_cod_site
+from storage import cleanup_cod_sites_junk, get_cod_catalog_stats, init_db, list_cod_sites, upsert_cod_site
 from web_app import create_app
 
 
@@ -192,6 +192,100 @@ class TestCodHunterAndStorage(unittest.IsolatedAsyncioTestCase):
         self.assertIn("sister.pokupon.site", domains)
         self.assertEqual(domains["sister.pokupon.site"]["source_query"], "crt.sh:pokupon.site")
 
+    async def test_deep_cod_hunter_filters_non_ua_shopify_gaza_and_marks_filtered_junk_on_probe(self) -> None:
+        settings = Settings(_env_file=None, DB_PATH=str(self.db_path), TYVER_API_KEY="tyv_test_hunter")
+        hunter = DeepCodHunter(settings=settings, db_path=self.db_path)
+
+        def mock_handler(_request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "items": [
+                            {
+                                "provider_id": "gaza-1",
+                                "activity_days_amount": 10,
+                                "link_titles": ["Help Provide Food in Gaza"],
+                                "countries": ["UA"],
+                                "target_url": "https://ejabh.fund/en/campaigns/help-provide-food-in-gaza",
+                            },
+                            {
+                                "provider_id": "shopify-1",
+                                "activity_days_amount": 10,
+                                "link_titles": ["Alcantara Pouch"],
+                                "countries": ["US", "GB", "DE", "UA"],
+                                "target_url": "https://alcanside.com/products/alcantara-pouch",
+                            },
+                            {
+                                "provider_id": "ua-good",
+                                "activity_days_amount": 7,
+                                "link_titles": ["Обігрівач газовий"],
+                                "countries": ["UA"],
+                                "target_url": "https://gas-ua.shop/",
+                            },
+                            {
+                                "provider_id": "probe-sneaky-eur",
+                                "activity_days_amount": 6,
+                                "link_titles": ["Новий гаджет"],
+                                "countries": ["UA"],
+                                "target_url": "https://sneaky.shop/",
+                            },
+                        ],
+                        "cursor": None,
+                        "total": 4,
+                    }
+                },
+            )
+
+        async def fake_probe(url: str, **_kwargs) -> LandingPageData:
+            if "sneaky.shop" in url:
+                return LandingPageData(
+                    url=url,
+                    final_url="https://sneaky.shop/products/case",
+                    title="Sneaky Phone Case",
+                    price=49.0,
+                    currency="EUR",
+                    platform="Shopify",
+                    is_cod_lander=False,
+                )
+            return LandingPageData(
+                url=url,
+                final_url=url,
+                title="Обігрівач газовий UA",
+                price=1199.0,
+                currency="UAH",
+                is_cod_lander=True,
+                cod_score=90,
+                cod_signals=["cod_order_form"],
+            )
+
+        with (
+            patch("cod_hunter.fetch_crtsh_subdomains", new=AsyncMock(return_value=[])),
+            patch("cod_hunter.fetch_landing_page_fast", new=AsyncMock(side_effect=fake_probe)),
+        ):
+            async with httpx.AsyncClient(transport=httpx.MockTransport(mock_handler)) as client:
+                await hunter.run(
+                    seeds=["https://gas-ua.shop/"],
+                    max_pages_per_spec=1,
+                    max_specs=1,
+                    max_probes=10,
+                    include_crtsh=False,
+                    query_delay_sec=0.0,
+                    client=client,
+                )
+
+        domains = {r["domain"]: r for r in list_cod_sites(self.db_path)}
+        self.assertNotIn("ejabh.fund/en/campaigns/help-provide-food-in-gaza", domains)
+        self.assertNotIn("alcanside.com/products/alcantara-pouch", domains)
+        self.assertIn("gas-ua.shop", domains)
+        self.assertEqual(domains["gas-ua.shop"]["probe_status"], "ok")
+        self.assertNotIn("sneaky.shop", domains)
+
+        all_domains = {r["domain"]: r for r in list_cod_sites(self.db_path, include_junk=True)}
+        self.assertIn("sneaky.shop", all_domains)
+        self.assertEqual(all_domains["sneaky.shop"]["probe_status"], "filtered_junk")
+        self.assertFalse(all_domains["sneaky.shop"]["is_cod_lander"])
+
         # Verify graceful stop() cancels immediately
         hunter.stop()
         with patch("cod_hunter.fetch_crtsh_subdomains", new=AsyncMock(return_value=[])):
@@ -352,6 +446,104 @@ class TestCodHunterWebEndpoints(unittest.TestCase):
         stop_res = self.client.post("/spy/api/cod-hunter/stop")
         self.assertEqual(stop_res.status_code, 200)
         self.assertTrue(stop_res.json()["stopping"])
+
+    def test_cleanup_cod_sites_junk_dry_run_mark_and_delete(self) -> None:
+        upsert_cod_site(
+            {
+                "domain": "rozeyka.com.ua",
+                "root_domain": "rozeyka.com.ua",
+                "tld": ".com.ua",
+                "landing_url": "https://rozeyka.com.ua/products/led-girlyanda",
+                "title": "Новорічна LED гірлянда",
+                "price": 399.0,
+                "currency": "UAH",
+                "is_cod_lander": True,
+                "probe_status": "ok",
+            },
+            db_path=self.db_path,
+        )
+        upsert_cod_site(
+            {
+                "domain": "dewalt-sekator.pokupon.site",
+                "root_domain": "pokupon.site",
+                "tld": ".site",
+                "landing_url": "https://dewalt-sekator.pokupon.site/",
+                "title": "DeWALT Professional Pruner",
+                "price": 2796.0,
+                "currency": "UAH",
+                "is_cod_lander": True,
+                "probe_status": "ok",
+            },
+            db_path=self.db_path,
+        )
+        upsert_cod_site(
+            {
+                "domain": "ejabh.fund",
+                "root_domain": "ejabh.fund",
+                "tld": ".fund",
+                "landing_url": "https://ejabh.fund/en/campaigns/help-provide-food-in-gaza",
+                "title": "Help Provide Food in Gaza",
+                "price": 25.0,
+                "currency": "USD",
+                "is_cod_lander": False,
+                "probe_status": "non_cod",
+            },
+            db_path=self.db_path,
+        )
+        upsert_cod_site(
+            {
+                "domain": "alcanside.com",
+                "root_domain": "alcanside.com",
+                "tld": ".com",
+                "landing_url": "https://alcanside.com/products/alcantara-pouch-space-grey",
+                "title": "Alcantara Pouch",
+                "price": 99.95,
+                "currency": "EUR",
+                "is_cod_lander": False,
+                "probe_status": "non_cod",
+            },
+            db_path=self.db_path,
+        )
+        upsert_cod_site(
+            {
+                "domain": "russhop.ru",
+                "root_domain": "russhop.ru",
+                "tld": ".ru",
+                "landing_url": "https://russhop.ru/",
+                "title": "Товар Москва",
+                "probe_status": "unprobed",
+            },
+            db_path=self.db_path,
+        )
+
+        # Dry run reports junk without mutating DB
+        dry = self.client.post("/spy/api/cod/cleanup-junk", json={"dry_run": True, "delete": False})
+        self.assertEqual(dry.status_code, 200)
+        dry_body = dry.json()
+        self.assertFalse(dry_body["applied"])
+        self.assertEqual(dry_body["scanned_total"], 5)
+        self.assertEqual(dry_body["junk_count"], 3)
+        self.assertEqual(dry_body["kept_count"], 2)
+        self.assertEqual(len(list_cod_sites(self.db_path)), 5)
+
+        # Apply mark mode -> filtered_junk excluded from list_cod_sites, stats, and export.md
+        marked = self.client.post("/api/cod-hunter/cleanup-junk", json={"dry_run": False, "delete": False})
+        self.assertEqual(marked.status_code, 200)
+        self.assertTrue(marked.json()["applied"])
+        self.assertEqual(marked.json()["stats"]["total_sites"], 2)
+        kept_domains = {r["domain"] for r in list_cod_sites(self.db_path)}
+        self.assertEqual(kept_domains, {"rozeyka.com.ua", "dewalt-sekator.pokupon.site"})
+        self.assertEqual(len(list_cod_sites(self.db_path, include_junk=True)), 5)
+
+        md_text = self.client.get("/spy/api/cod-hunter/export.md").text
+        self.assertIn("rozeyka.com.ua", md_text)
+        self.assertNotIn("ejabh.fund", md_text)
+        self.assertNotIn("alcanside.com", md_text)
+
+        # Delete mode permanently removes filtered_junk rows while preserving kept UA COD sites
+        deleted = cleanup_cod_sites_junk(self.db_path, dry_run=False, delete=True)
+        self.assertEqual(deleted["junk_count"], 3)
+        self.assertEqual(len(list_cod_sites(self.db_path, include_junk=True)), 2)
 
 
 if __name__ == "__main__":

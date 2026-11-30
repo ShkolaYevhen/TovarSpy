@@ -13,6 +13,7 @@ from ad_collector import collect_winning_ads
 from config import COD_DISCOVERY_SIGNALS, Settings
 from tyver_client import (
     build_cod_expansion_specs,
+    classify_ua_cod_junk,
     discover_winning_ads,
     estimate_ad_spend_usd,
     extract_registrable_root_domain,
@@ -556,6 +557,31 @@ class TestTyverClient(unittest.IsolatedAsyncioTestCase):
         in_links = [sp[2] for sp in specs if sp[2]]
         for expected in ("fbpixel", ".website", ".fun", ".shop", "domely.com.ua", "ikornik.fun"):
             self.assertIn(expected, in_links)
+
+    def test_classify_ua_cod_junk_carefully_filters_non_ua_and_preserves_ua_cod(self) -> None:
+        # Definite junk that MUST be filtered
+        self.assertIsNotNone(classify_ua_cod_junk("ejabh.fund", "https://ejabh.fund/en/campaigns/help-provide-food-in-gaza", "Help Provide Food in Gaza", currency="USD"))
+        self.assertIsNotNone(classify_ua_cod_junk("ru.nl", "https://ru.nl/en/education/studying-at-radboud-university", "Study at Radboud University", currency="EUR"))
+        self.assertIsNotNone(classify_ua_cod_junk("doitong.academy", "https://doitong.academy/", "Doitong"))
+        self.assertIsNotNone(classify_ua_cod_junk("alcanside.com", "https://alcanside.com/products/alcantara-pouch-space-grey", "Alcantara Pouch", currency="EUR", cms_or_platform="shopify"))
+        self.assertIsNotNone(classify_ua_cod_junk("hoodiesforheroes.shop", "https://hoodiesforheroes.shop/products/smile-today", "Hoodies For Heroes", currency="EUR"))
+        self.assertIsNotNone(classify_ua_cod_junk("seranella.com", "https://seranella.com/products/bulbs", "Peacock Flame Bulbs", currency="USD"))
+        self.assertIsNotNone(classify_ua_cod_junk("play.mycsgonet.fun", "https://play.mycsgonet.fun/", "MyCSGO"))
+        self.assertIsNotNone(classify_ua_cod_junk("creatorka.website", "https://creatorka.website/mk_red3", "AI CREATORKA"))
+        self.assertIsNotNone(classify_ua_cod_junk("searchstax.com", "https://searchstax.com/", "UChicago Medicine Levels Up"))
+        self.assertIsNotNone(classify_ua_cod_junk("shop.wildberries.ru", "https://shop.wildberries.ru/", "Товар"))
+        self.assertIsNotNone(classify_ua_cod_junk("brand.by", "https://brand.by/", "Доставка по РБ"))
+        self.assertIsNotNone(classify_ua_cod_junk("moskva-store.shop", "https://moskva-store.shop/", "Куртка доставка СДЭК по РФ Москва 1990 руб"))
+        self.assertIsNotNone(classify_ua_cod_junk("global.shop", "https://global.shop/item", "Cool Gadget", countries=["US", "GB", "DE", "UA"]))
+        self.assertIsNotNone(classify_ua_cod_junk("de-only.shop", "https://de-only.shop/item", "Schöner Artikel", countries=["DE"]))
+
+        # Real UA COD offers that MUST be preserved (including RU-language UA COD & .ua /products/)
+        self.assertIsNone(classify_ua_cod_junk("rozeyka.com.ua", "https://rozeyka.com.ua/products/led-girlyanda", "Новорічна LED гірлянда 399 грн", currency="UAH"))
+        self.assertIsNone(classify_ua_cod_junk("dewalt-sekator.pokupon.site", "https://dewalt-sekator.pokupon.site/", "DeWALT Professional Pruner", currency="UAH", is_cod_lander=1))
+        self.assertIsNone(classify_ua_cod_junk("kyrtka.fason-plus.store", "https://kyrtka.fason-plus.store/", "Зимняя куртка наложенным платежом Новая Почта +380", currency="UAH", is_cod_lander=1))
+        self.assertIsNone(classify_ua_cod_junk("garno.org.ua", "https://garno.org.ua/velurovi_hakaty", "Велюрові халати", currency="UAH", is_cod_lander=1))
+        self.assertIsNone(classify_ua_cod_junk("fresh-ua.com.ua", "https://fresh-ua.com.ua/", ""))
+        self.assertIsNone(classify_ua_cod_junk("teplo-dom.shop", "https://teplo-dom.shop/", "Обігрівач керамічний"))
 
 
 class TestTyverWebEndpoints(unittest.TestCase):

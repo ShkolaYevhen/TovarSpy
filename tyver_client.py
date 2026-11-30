@@ -2,6 +2,7 @@ import asyncio
 from collections import deque
 from datetime import date, timedelta
 import logging
+import re
 import time
 from typing import Any, Optional
 from urllib.parse import urlparse
@@ -81,6 +82,140 @@ _NON_ECOM_KEYWORDS: tuple[str, ...] = (
     "з нуля за", "курс ", "курси ", "навчання", "інтенсив", "майстер-клас", "тренінг",
     "афіша", "afisha", "квитки", "концерт", "вакансія", "оренда", "кредит", "позика",
 )
+
+_BLOCKED_FOREIGN_TLDS: tuple[str, ...] = (
+    ".ru", ".su", ".by", ".kz", ".rf", ".nl", ".de", ".pl", ".fr", ".uk", ".us", ".eu",
+    ".ca", ".au", ".es", ".it", ".cz", ".ro", ".bg", ".tr", ".il", ".ae", ".in", ".br",
+    ".mx", ".lat", ".fund", ".charity", ".ngo", ".org", ".edu", ".gov", ".academy",
+    ".university", ".school", ".church",
+)
+
+_FOREIGN_CURRENCIES: frozenset[str] = frozenset({
+    "USD", "EUR", "GBP", "PLN", "RUB", "BYN", "KZT", "CAD", "AUD", "ILS", "TRY",
+    "AED", "CHF", "SEK", "NOK", "DKK", "CZK", "RON", "HUF", "BRL", "MXN",
+})
+
+_KNOWN_UA_LANDER_HOSTS: tuple[str, ...] = tuple(
+    dict.fromkeys(
+        list(SEED_COD_FARMS)
+        + [
+            "pokupon.site", "domely.com.ua", "zario.space", "goodstorre.shop",
+            "scaletools.site", "fason-plus.store", "testishop.shop", "vigidno.fun",
+            "top-kitchen.store", "acroshop.store", "forvix.shop", "obii.com.ua",
+            "anabo.com.ua", "horoshop.ua", "prom.ua", "lpmotor", "weblium", "wepster",
+        ]
+    )
+)
+
+_CYRILLIC_RE = re.compile(r"[а-яА-ЯіІїЇєЄґҐ]")
+_ALPHA_RE = re.compile(r"[a-zA-Zа-яА-ЯіІїЇєЄґҐ]")
+_RU_GEO_RE = re.compile(
+    r"(?:москв|санкт-петербург|росси[яиюе]|доставка\s+по\s+рф|почта\s+россии|сдэк|wildberries|ozon\.ru|яндекс|рубл|\bруб\.?\b|₽|(?:^|[^\w])рф(?:$|[^\w]))",
+    re.IGNORECASE,
+)
+_CHARITY_SCAM_EDU_RE = re.compile(
+    r"(?:\bgaza\b|\bpalestine\b|humanitarian|\bdonate\b|\bdonation\b|fundrais|\bcharity\b|sadaqah|\bzakat\b"
+    r"|\bcsgo\b|mycsgonet|roulette|searchstax|\buniversity\b|\bacademy\b|ai\s+creator|creatorka|englishvoice"
+    r"|weightwatchers|physchemplaybook|coupons4him|framer\.website|/campaigns/)",
+    re.IGNORECASE,
+)
+_UA_COD_TEXT_HINT_RE = re.compile(
+    r"(?:нова\s+пошт|наклад|оплата\s+при\s+отриман|наложен|\+380|\bгрн\b|\buah\b|₴|замовити\s+зі\s+знижк|швидке\s+замовлення)",
+    re.IGNORECASE,
+)
+
+
+def _is_ua_domain(host: str) -> bool:
+    clean = (host or "").strip().lower().split(":")[0].removeprefix("www.")
+    return bool(clean and (clean.endswith(".ua") or clean == "ua"))
+
+
+def _is_known_ua_host(host: str) -> bool:
+    clean = (host or "").strip().lower().split(":")[0].removeprefix("www.")
+    return any(clean == h or clean.endswith(f".{h}") for h in _KNOWN_UA_LANDER_HOSTS)
+
+
+def classify_ua_cod_junk(
+    domain: str,
+    sample_url: str = "",
+    title: str = "",
+    text: str = "",
+    currency: str = "",
+    cms_or_platform: str = "",
+    countries: Optional[list[str]] = None,
+    is_cod_lander: Any = 0,
+    cod_signals: Any = "",
+) -> Optional[str]:
+    """Conservatively classify non-UA/Shopify/charity/Russian junk rows; return reason or None to keep."""
+    raw_url = (sample_url or "").strip()
+    parsed = urlparse(raw_url if "://" in raw_url else (f"https://{domain}" if domain else ""))
+    host = (domain or parsed.netloc or "").strip().lower().split(":")[0].removeprefix("www.")
+    if "/" in host:
+        host = host.split("/", 1)[0]
+    if not host:
+        return "missing_domain"
+
+    is_ua_tld = _is_ua_domain(host)
+    if "myshopify.com" in host or ".shopify.com" in host:
+        return "blocked_shopify_host"
+    if not is_ua_tld and any(host.endswith(t) for t in _BLOCKED_FOREIGN_TLDS):
+        return "blocked_tld"
+
+    url_low = raw_url.lower()
+    curr = str(currency or "").strip().upper()
+    signals_str = ", ".join(str(s) for s in cod_signals) if isinstance(cod_signals, (list, tuple)) else str(cod_signals or "")
+    combined_copy = " ".join(part for part in (title, text) if part).strip()
+    has_cyr = bool(_CYRILLIC_RE.search(combined_copy))
+    has_ua_sig = bool(
+        _UA_COD_TEXT_HINT_RE.search(f"{combined_copy} {url_low} {signals_str}")
+        or "cod_" in signals_str.lower()
+        or "ua_cod" in signals_str.lower()
+    )
+
+    if countries:
+        norm_c = {str(c).strip().upper() for c in countries if str(c).strip()}
+        if norm_c:
+            if "UA" not in norm_c:
+                return "geo_non_ua"
+            if "RU" in norm_c or "BY" in norm_c:
+                return "geo_ru_by"
+            if len(norm_c) > 3 and not is_ua_tld and not has_cyr and not has_ua_sig and curr != "UAH":
+                return "geo_global_spray"
+
+    full_blob = f"{host} {url_low} {combined_copy}".strip()
+    if _RU_GEO_RE.search(full_blob):
+        return "ru_geo"
+    if _CHARITY_SCAM_EDU_RE.search(full_blob):
+        return "junk_charity_edu_saas"
+    if "telegram" in str(title or "").lower() and not is_ua_tld and not bool(is_cod_lander):
+        return "junk_telegram_only"
+
+    if curr in _FOREIGN_CURRENCIES and not is_ua_tld and not bool(is_cod_lander):
+        return "foreign_currency"
+
+    cms_low = str(cms_or_platform or "").strip().lower()
+    is_shopify_footprint = (
+        "myshopify" in full_blob
+        or cms_low == "shopify"
+        or "/products/" in url_low
+        or "/collections/" in url_low
+    )
+    if is_shopify_footprint and not is_ua_tld:
+        if curr != "UAH" and not has_cyr and not has_ua_sig:
+            return "foreign_shopify"
+
+    if (
+        len(_ALPHA_RE.findall(combined_copy)) >= 4
+        and not is_ua_tld
+        and not _is_known_ua_host(host)
+        and curr != "UAH"
+        and not bool(is_cod_lander)
+        and not has_ua_sig
+        and not has_cyr
+    ):
+        return "non_ua_latin_no_uah"
+
+    return None
 
 
 def _auth_headers(api_key: str) -> dict[str, str]:
@@ -673,6 +808,16 @@ def is_ecom_store_candidate(creative: dict[str, Any]) -> bool:
         str(creative.get(k) or "") for k in ("title", "text", "page_name", "target_domain", "landing_url")
     ).lower()
     if any(kw in blob for kw in _NON_ECOM_KEYWORDS):
+        return False
+    junk_reason = classify_ua_cod_junk(
+        domain=host,
+        sample_url=landing,
+        title=str(creative.get("title") or ""),
+        text=str(creative.get("text") or ""),
+        cms_or_platform=str(creative.get("cms") or ""),
+        countries=creative.get("countries") or None,
+    )
+    if junk_reason is not None:
         return False
     return True
 

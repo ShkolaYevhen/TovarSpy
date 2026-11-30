@@ -595,12 +595,15 @@ def list_cod_sites(
     tld: str = "",
     cod_only: bool = False,
     limit: int = 500,
+    include_junk: bool = False,
 ) -> list[dict[str, Any]]:
     """Query discovered COD websites from SQLite ordered by COD quality, spend & ad scale."""
     target_db = db_path or _DEFAULT_DB_PATH
     init_db(target_db)
     clauses: list[str] = []
     params: list[Any] = []
+    if not include_junk:
+        clauses.append("probe_status != 'filtered_junk'")
     if cod_only:
         clauses.append("is_cod_lander = 1")
     clean_tld = (tld or "").strip().lower()
@@ -643,10 +646,11 @@ def get_cod_catalog_stats(db_path: Optional[str | Path] = None) -> dict[str, Any
                 COALESCE(SUM(est_spend_14d_usd), 0) AS total_est_spend_14d_usd,
                 MAX(last_seen_at) AS last_seen_at
             FROM cod_sites
+            WHERE probe_status != 'filtered_junk'
             """
         ).fetchone()
         tld_rows = conn.execute(
-            "SELECT tld, COUNT(*) AS cnt FROM cod_sites WHERE tld != '' GROUP BY tld ORDER BY cnt DESC LIMIT 12"
+            "SELECT tld, COUNT(*) AS cnt FROM cod_sites WHERE tld != '' AND probe_status != 'filtered_junk' GROUP BY tld ORDER BY cnt DESC LIMIT 12"
         ).fetchall()
     return {
         "total_sites": int(agg["total_sites"] or 0),
@@ -656,4 +660,90 @@ def get_cod_catalog_stats(db_path: Optional[str | Path] = None) -> dict[str, Any
         "total_est_spend_14d_usd": round(float(agg["total_est_spend_14d_usd"] or 0.0), 2),
         "by_tld": {r["tld"]: int(r["cnt"]) for r in tld_rows},
         "last_seen_at": agg["last_seen_at"],
+    }
+
+
+def cleanup_cod_sites_junk(
+    db_path: Optional[str | Path] = None,
+    *,
+    dry_run: bool = True,
+    delete: bool = False,
+) -> dict[str, Any]:
+    """Scan cod_sites without API calls and mark or delete non-UA/Shopify/charity/Russian junk."""
+    from tyver_client import classify_ua_cod_junk
+
+    target_db = db_path or _DEFAULT_DB_PATH
+    init_db(target_db)
+    with _connect(target_db) as conn:
+        raw_rows = conn.execute("SELECT * FROM cod_sites").fetchall()
+
+    rows = [_row_to_cod_site(r) for r in raw_rows]
+    by_reason: dict[str, int] = {}
+    samples: list[dict[str, Any]] = []
+    matched_domains: list[str] = []
+    kept_count = 0
+
+    for row in rows:
+        status = str(row.get("probe_status") or "")
+        if status == "filtered_junk":
+            if delete:
+                matched_domains.append(row["domain"])
+                by_reason["already_filtered_junk"] = by_reason.get("already_filtered_junk", 0) + 1
+                if len(samples) < 50:
+                    samples.append({
+                        "domain": row["domain"],
+                        "landing_url": row.get("landing_url", ""),
+                        "title": row.get("title") or row.get("sample_ad_title") or "",
+                        "currency": row.get("currency", ""),
+                        "probe_status": status,
+                        "reason": "already_filtered_junk",
+                    })
+            continue
+
+        reason = classify_ua_cod_junk(
+            domain=row["domain"],
+            sample_url=row.get("landing_url") or row.get("sample_ad_url") or "",
+            title=row.get("title") or "",
+            text=row.get("sample_ad_title") or "",
+            currency=row.get("currency") or "",
+            is_cod_lander=bool(row.get("is_cod_lander")),
+            cod_signals=row.get("cod_signals") or [],
+        )
+        if reason is not None:
+            matched_domains.append(row["domain"])
+            by_reason[reason] = by_reason.get(reason, 0) + 1
+            if len(samples) < 50:
+                samples.append({
+                    "domain": row["domain"],
+                    "landing_url": row.get("landing_url", ""),
+                    "title": row.get("title") or row.get("sample_ad_title") or "",
+                    "currency": row.get("currency", ""),
+                    "probe_status": status,
+                    "reason": reason,
+                })
+        else:
+            kept_count += 1
+
+    if not dry_run and matched_domains:
+        with _connect(target_db) as conn:
+            for start in range(0, len(matched_domains), 400):
+                chunk = matched_domains[start : start + 400]
+                placeholders = ",".join("?" for _ in chunk)
+                if delete:
+                    conn.execute(f"DELETE FROM cod_sites WHERE domain IN ({placeholders})", tuple(chunk))
+                else:
+                    conn.execute(
+                        f"UPDATE cod_sites SET probe_status = 'filtered_junk', is_cod_lander = 0 WHERE domain IN ({placeholders})",
+                        tuple(chunk),
+                    )
+
+    return {
+        "scanned_total": len(rows),
+        "junk_count": len(matched_domains),
+        "kept_count": kept_count,
+        "by_reason": by_reason,
+        "samples": samples,
+        "applied": not dry_run,
+        "mode": "delete" if delete else "mark_filtered_junk",
+        "stats": get_cod_catalog_stats(target_db),
     }

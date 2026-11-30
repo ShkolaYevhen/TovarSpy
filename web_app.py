@@ -23,6 +23,7 @@ from margin_calculator import calculate_cofounder_economics
 from notifier import export_reports, format_cod_sites_markdown, send_telegram_alert
 from sourcing_engine import fetch_google_trends_rss, search_telegram_dropshipping
 from storage import (
+    cleanup_cod_sites_junk,
     delete_tg_channel,
     delete_yml_feed,
     get_cod_catalog_stats,
@@ -191,6 +192,13 @@ class CodHunterStartRequest(BaseModel):
     max_pages_per_spec: int = 3
     max_probes: int = 120
     include_crtsh: bool = True
+
+
+class CodCleanupRequest(BaseModel):
+    """Request payload for zero-API-cost cleanup of non-UA/Shopify/charity junk in cod_sites."""
+
+    dry_run: bool = True
+    delete: bool = False
 
 
 class AppState:
@@ -927,6 +935,22 @@ def create_app(
             io.BytesIO(md_bytes),
             media_type="text/markdown; charset=utf-8",
             headers={"Content-Disposition": 'attachment; filename="cod_hunter_sites.md"'},
+        )
+
+    @fastapi_app.post("/api/cod-hunter/cleanup-junk")
+    @fastapi_app.post("/api/cod/cleanup-junk")
+    async def cleanup_cod_junk_endpoint(
+        req: Optional[CodCleanupRequest] = None,
+        dry_run: Optional[bool] = Query(default=None),
+        delete: Optional[bool] = Query(default=None),
+    ) -> dict[str, Any]:
+        payload = req or CodCleanupRequest()
+        eff_dry_run = payload.dry_run if dry_run is None else bool(dry_run)
+        eff_delete = payload.delete if delete is None else bool(delete)
+        return cleanup_cod_sites_junk(
+            state.settings.DB_PATH,
+            dry_run=eff_dry_run,
+            delete=eff_delete,
         )
 
     fastapi_app.state.app_state = state

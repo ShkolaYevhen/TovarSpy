@@ -10,6 +10,7 @@ import pandas as pd
 import telegram
 
 from config import AnalyzedProductReport, Settings, infer_cod_category
+from tyver_client import classify_ua_cod_junk
 
 logger = logging.getLogger(__name__)
 
@@ -214,10 +215,22 @@ def format_cod_sites_markdown(rows: list[dict[str, Any]]) -> str:
     """Format persistent COD hunter sites catalog rows as a clean Markdown report table."""
     formatted_rows: list[tuple[str, str, str, str, str]] = []
     for r in rows:
+        if r.get("probe_status") == "filtered_junk":
+            continue
         domain = str(r.get("domain") or "").strip()
         raw_url = str(r.get("landing_url") or "").strip()
         if not raw_url.startswith(("http://", "https://")):
             raw_url = f"https://{domain}/" if domain else ""
+        if classify_ua_cod_junk(
+            domain=domain,
+            sample_url=raw_url,
+            title=str(r.get("title") or ""),
+            text=str(r.get("sample_ad_title") or ""),
+            currency=str(r.get("currency") or ""),
+            is_cod_lander=bool(r.get("is_cod_lander")),
+            cod_signals=r.get("cod_signals") or [],
+        ) is not None:
+            continue
         item_name = str(r.get("title") or "").strip() or str(r.get("sample_ad_title") or "").strip() or domain or "-"
         category = str(r.get("category") or "").strip() or infer_cod_category(
             r.get("title", ""),
