@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 import telegram
 
-from config import AnalyzedProductReport, Settings, infer_cod_category
+from config import AnalyzedProductReport, Settings, get_settings, infer_cod_category
 from tyver_client import classify_ua_cod_junk
 
 logger = logging.getLogger(__name__)
@@ -284,3 +284,41 @@ def export_reports(
     md_path.write_text(format_products_markdown(products), encoding="utf-8")
 
     return {"csv": str(csv_path), "json": str(json_path), "md": str(md_path)}
+
+
+async def send_order_telegram_alert(
+    order: dict[str, Any],
+    settings: Settings | None = None,
+) -> bool:
+    """Send a Telegram HTML notification for a new landing page COD order."""
+    active_settings = settings or get_settings()
+    if not active_settings.TELEGRAM_BOT_TOKEN or not active_settings.TELEGRAM_CHAT_ID:
+        return False
+
+    landing_label = html.escape(str(order.get("landing") or ""))
+    name_label = html.escape(str(order.get("name") or ""))
+    phone_label = html.escape(str(order.get("phone") or ""))
+    raw_bundle = str(order.get("bundle") or "").strip()
+    bundle_label = html.escape(raw_bundle) if raw_bundle else "Не вибрано (уточнити при дзвінку)"
+    order_id = html.escape(str(order.get("id") or ""))
+    created_at = html.escape(str(order.get("created_at") or ""))
+
+    message = (
+        f"🛒 <b>Нове замовлення #{order_id}</b> (<code>/{landing_label}</code>)\n"
+        f"👤 <b>Ім'я:</b> {name_label}\n"
+        f"📞 <b>Телефон:</b> <code>{phone_label}</code>\n"
+        f"📦 <b>Комплект:</b> {bundle_label}\n"
+        f"🕒 {created_at}"
+    )
+
+    try:
+        bot = telegram.Bot(token=active_settings.TELEGRAM_BOT_TOKEN)
+        await bot.send_message(
+            chat_id=active_settings.TELEGRAM_CHAT_ID,
+            text=message,
+            parse_mode="HTML",
+        )
+        return True
+    except Exception as exc:
+        logger.warning("Failed to send Telegram alert for order %s: %s", order.get("id"), exc)
+        return False

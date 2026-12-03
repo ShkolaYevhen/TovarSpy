@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Акумуляторні LED лампи E27 — LA-03 15Вт (290 грн) та FAE-3920 20Вт (340 грн)</title>
+<meta name="description" content="Автономні світлодіодні лампи E27 з акумулятором при відключенні світла. Знижки на комплекти: 2 шт (-5%), 3 шт (-10%), 4+ шт (-15%). Оплата при отриманні на Новій Пошті.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg-outer: #e9edf3;
+    --bg-page: #ffffff;
+    --bg-soft: #f5f7fb;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --navy: #0b1324;
+    --navy-card: #16223b;
+    --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --accent-soft: #fef3c7;
+    --green: #15803d;
+    --green-soft: #dcfce7;
+    --danger: #dc2626;
+    --border: #dbe2ec;
+    --radius: 14px;
+    --target-size: 48px;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+  body {
+    margin: 0;
+    background: var(--bg-outer);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    line-height: 1.48;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-inline-size: 100%; block-size: auto; }
+  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.22; }
+  p, li { text-wrap: pretty; margin: 0; }
+
+  .mobile-shell {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--bg-page);
+    min-height: 100dvh;
+    box-shadow: 0 12px 42px rgba(15, 23, 42, 0.14);
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .top-ticker {
+    background: #b91c1c;
+    color: #ffffff;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 8px 12px;
+  }
+
+  .hero {
+    background: linear-gradient(165deg, var(--navy) 0%, #172542 100%);
+    color: #ffffff;
+    padding: 16px 16px 20px;
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    font-size: 1.55rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .hero-sub {
+    color: #cbd5e1;
+    font-size: 0.94rem;
+    margin-bottom: 14px;
+  }
+
+  .model-switcher {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    min-height: var(--target-size);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .tab-btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #111827;
+  }
+
+  .hero-gallery {
+    position: relative;
+    background: #ffffff;
+    border-radius: var(--radius);
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 10px;
+  }
+  .hero-gallery img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .discount-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #dc2626;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+  }
+  .cod-pill {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+
+  .thumbs-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .thumb-btn {
+    min-height: 48px;
+    padding: 2px;
+    background: #fff;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .thumb-btn[aria-current="true"] {
+    border-color: var(--accent);
+  }
+  .thumb-btn img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+
+  .dual-prices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .price-box {
+    background: var(--navy-card);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 11px 12px;
+    text-align: center;
+  }
+  .price-box.featured {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+  }
+  .price-box .m-name {
+    font-size: 0.82rem;
+    color: #fde68a;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .price-box .m-spec {
+    font-size: 0.74rem;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+  }
+  .price-box .old-p {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    text-decoration: line-through;
+  }
+  .price-box .new-p {
+    font-size: 1.42rem;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .countdown-bar {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 0.82rem;
+  }
+  .timer-digits {
+    display: inline-flex;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+  .timer-digits span {
+    background: #ffffff;
+    color: var(--navy);
+    border-radius: 6px;
+    padding: 4px 7px;
+    min-width: 30px;
+    text-align: center;
+  }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 54px;
+    padding: 14px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+    color: #111827;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+  }
+  .cta-btn:active { transform: translateY(1px); }
+  .cta-note {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    margin-top: 8px;
+  }
+
+  .section {
+    padding: 22px 16px;
+    border-bottom: 8px solid var(--bg-soft);
+  }
+  .section-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .section-sub {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    margin-bottom: 14px;
+  }
+
+  .bundle-grid {
+    display: grid;
+    gap: 10px;
+  }
+  .bundle-tier {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bundle-tier.hit {
+    border-color: var(--accent);
+    background: #fffbeb;
+  }
+  .tier-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tier-name {
+    font-weight: 800;
+    font-size: 1rem;
+  }
+  .tier-badge {
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .tier-tier-prices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pick-btn {
+    min-height: 48px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 0.84rem;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .pick-btn strong { display: block; font-size: 0.96rem; color: var(--green); }
+  .pick-btn:hover { border-color: var(--accent); }
+
+  .benefits-list {
+    display: grid;
+    gap: 10px;
+  }
+  .benefit-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--bg-soft);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .benefit-icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+  }
+  .benefit-card h3 {
+    font-size: 0.96rem;
+    font-weight: 800;
+    margin-bottom: 3px;
+  }
+  .benefit-card p {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  table.specs {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  table.specs th, table.specs td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  table.specs th {
+    background: var(--bg-soft);
+    font-weight: 800;
+  }
+  table.specs tr:last-child td, table.specs tr:last-child th { border-bottom: 0; }
+
+  .review-list {
+    display: grid;
+    gap: 10px;
+  }
+  .review-card {
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+  }
+  .review-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+  }
+  .stars { color: #f59e0b; letter-spacing: 1px; }
+  .review-text { font-size: 0.88rem; color: var(--ink); }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .step-card {
+    background: var(--bg-soft);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .step-num {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .step-card h3 { font-size: 0.92rem; margin-bottom: 4px; }
+  .step-card p { font-size: 0.8rem; color: var(--ink-muted); }
+
+  .order-section {
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    padding: 24px 16px;
+  }
+  .order-box {
+    background: #ffffff;
+    border: 2px solid var(--navy);
+    border-radius: 16px;
+    padding: 18px 15px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .field .hint {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+  .field input[type="text"],
+  .field input[type="tel"] {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 11px;
+    font: inherit;
+    font-size: max(1rem, 1em);
+    background: #ffffff;
+    color: var(--ink);
+  }
+  .field input:focus-visible,
+  button:focus-visible,
+  .radio-card:has(input:focus-visible) {
+    outline: 3px solid #0b57d0;
+    outline-offset: 2px;
+  }
+  :is(input:user-invalid, .user-invalid-fallback) {
+    border-color: var(--danger) !important;
+    background-color: #fef2f2 !important;
+  }
+  :is(input:user-valid, .user-valid-fallback) {
+    border-color: var(--green) !important;
+  }
+  .error-msg {
+    display: none;
+    color: var(--danger);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  :is(input:user-invalid, .user-invalid-fallback) + .error-msg {
+    display: block;
+  }
+
+  fieldset.bundle-fieldset {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin: 0 0 16px;
+    background: #f8fafc;
+  }
+  fieldset.bundle-fieldset legend {
+    font-weight: 800;
+    font-size: 0.92rem;
+    padding: 0 6px;
+  }
+  .legend-note {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+  }
+  .radio-list {
+    display: grid;
+    gap: 8px;
+  }
+  .radio-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 11px;
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.87rem;
+  }
+  .radio-card input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--navy);
+    flex-shrink: 0;
+  }
+  .radio-card:has(input:checked) {
+    border-color: var(--navy);
+    background: #fffbeb;
+  }
+  .radio-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .radio-price {
+    font-weight: 800;
+    color: var(--green);
+    white-space: nowrap;
+  }
+  .clear-choice-btn {
+    margin-top: 8px;
+    min-height: 40px;
+    background: transparent;
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .order-success {
+    display: none;
+    background: var(--green-soft);
+    border: 1.5px solid var(--green);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 14px;
+  }
+  .order-success.is-visible { display: block; }
+  .order-error {
+    display: none;
+    background: #fef2f2;
+    border: 1.5px solid var(--danger);
+    color: #991b1b;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  .order-error.is-visible { display: block; }
+
+  .sticky-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0;
+    width: 100%;
+    max-width: 480px;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(8px);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 50;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .sticky-bar.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 100%);
+  }
+  .sticky-price {
+    color: #ffffff;
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+  .sticky-price strong {
+    display: block;
+    font-size: 1.05rem;
+    color: #fbbf24;
+  }
+  .sticky-cta {
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #111827;
+    font-weight: 900;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  footer.site-footer {
+    padding: 18px 16px 26px;
+    background: var(--navy);
+    color: #cbd5e1;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  footer details {
+    margin-top: 10px;
+    text-align: left;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  footer summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #f8fafc;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+</style>
+</head>
+<body>
+<div class="mobile-shell">
+  <div class="top-ticker">⚡ СВІТЛО ПІД ЧАС ВІДКЛЮЧЕНЬ • ВІДПРАВКА НОВОЮ ПОШТОЮ БЕЗ ПЕРЕДОПЛАТИ</div>
+
+  <header class="hero">
+    <div class="hero-kicker">🔥 Хіт сезону • Цоколь E27 • Заряд від мережі 220В</div>
+    <h1>Акумуляторні LED лампи для дому при відключенні світла</h1>
+    <p class="hero-sub">Вкручуються у звичайну люстру чи бра. Коли зникає електрика — продовжують світити від акумулятора.</p>
+
+    <div class="model-switcher" role="group" aria-label="Перегляд моделей ламп">
+      <button type="button" class="tab-btn" data-model-tab="la03" aria-pressed="true">LA-03 15 Вт — 290 грн</button>
+      <button type="button" class="tab-btn" data-model-tab="fae3920" aria-pressed="false">FAE-3920 20 Вт — 340 грн</button>
+    </div>
+
+    <div class="hero-gallery">
+      <img
+        id="hero-main-img"
+        src="/1/assets/la03-hero.webp"
+        alt="Акумуляторна LED лампа LA-03 15 Вт з цоколем E27 та змінним акумулятором 18650"
+        width="960"
+        height="960"
+        fetchpriority="high"
+      >
+      <div class="discount-badge" id="hero-badge">Знижка до -35%</div>
+      <div class="cod-pill">Оплата при отриманні</div>
+    </div>
+
+    <div class="thumbs-row" id="thumbs-row" aria-label="Додаткові фото лампи">
+      <button type="button" class="thumb-btn" data-src="/1/assets/la03-hero.webp" aria-current="true" aria-label="Фото 1">
+        <img src="/1/assets/la03-hero.webp" alt="LA-03 15 Вт головне фото" width="120" height="120" fetchpriority="low">
+      </button>
+      <button type="button" class="thumb-btn" data-src="/1/assets/la03-2.webp" aria-current="false" aria-label="Фото 2">
+        <img src="/1/assets/la03-2.webp" alt="LA-03 15 Вт вигляд збоку" width="120" height="120" fetchpriority="low" loading="lazy">
+      </button>
+      <button type="button" class="thumb-btn" data-src="/1/assets/fae-hero.webp" aria-current="false" aria-label="Фото 3">
+        <img src="/1/assets/fae-hero.webp" alt="FAE-3920 20 Вт 5000 мА·год" width="120" height="120" fetchpriority="low" loading="lazy">
+      </button>
+      <button type="button" class="thumb-btn" data-src="/1/assets/fae-2.webp" aria-current="false" aria-label="Фото 4">
+        <img src="/1/assets/fae-2.webp" alt="FAE-3920 20 Вт характеристики" width="120" height="120" fetchpriority="low" loading="lazy">
+      </button>
+    </div>
+
+    <div class="dual-prices">
+      <div class="price-box">
+        <div class="m-name">Модель LA-03 (15 Вт)</div>
+        <div class="m-spec">Цоколь E27 • Змінний 18650</div>
+        <div class="old-p">450 грн</div>
+        <div class="new-p">290 грн</div>
+      </div>
+      <div class="price-box featured">
+        <div class="m-name">Модель FAE-3920 (20 Вт)</div>
+        <div class="m-spec">5000 mAh • 6500K • до 6–8 год</div>
+        <div class="old-p">520 грн</div>
+        <div class="new-p">340 грн</div>
+      </div>
+    </div>
+
+    <div class="countdown-bar">
+      <span>⏳ Акція на комплекти до кінця доби:</span>
+      <div class="timer-digits" aria-label="Таймер акції">
+        <span id="t-hr">08</span>:<span id="t-min">42</span>:<span id="t-sec">19</span>
+      </div>
+    </div>
+
+    <a class="cta-btn" href="#order-form">Замовити зі знижкою</a>
+    <p class="cta-note">Залишок за акційною ціною: 17 комплектів • Відправка сьогодні</p>
+  </header>
+
+  <section class="section" aria-labelledby="sets-title">
+    <h2 class="section-title" id="sets-title">Більше ламп — більша знижка на весь комплект</h2>
+    <p class="section-sub">Обирайте 15 Вт (290 грн) або потужнішу 20 Вт (340 грн) — комплектом на кухню, кімнату та коридор вигідніше до -15%.</p>
+
+    <div class="bundle-grid">
+      <div class="bundle-tier">
+        <div class="tier-head">
+          <span class="tier-name">Комплект 2 шт</span>
+          <span class="tier-badge">Знижка -5%</span>
+        </div>
+        <div class="tier-tier-prices">
+          <button type="button" class="pick-btn" data-pick-bundle="LA-03 15W — 2 шт (-5%) — 551 грн">
+            LA-03 15 Вт × 2
+            <strong>551 грн</strong>
+          </button>
+          <button type="button" class="pick-btn" data-pick-bundle="FAE-3920 20W — 2 шт (-5%) — 646 грн">
+            FAE-3920 20 Вт × 2
+            <strong>646 грн</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="bundle-tier hit">
+        <div class="tier-head">
+          <span class="tier-name">⭐ Комплект 3 шт (ХІТ)</span>
+          <span class="tier-badge">Знижка -10%</span>
+        </div>
+        <div class="tier-tier-prices">
+          <button type="button" class="pick-btn" data-pick-bundle="LA-03 15W — 3 шт (-10%) — 783 грн">
+            LA-03 15 Вт × 3
+            <strong>783 грн</strong>
+          </button>
+          <button type="button" class="pick-btn" data-pick-bundle="FAE-3920 20W — 3 шт (-10%) — 918 грн">
+            FAE-3920 20 Вт × 3
+            <strong>918 грн</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="bundle-tier">
+        <div class="tier-head">
+          <span class="tier-name">Комплект 4+ шт (Для дому)</span>
+          <span class="tier-badge">Знижка -15%</span>
+        </div>
+        <div class="tier-tier-prices">
+          <button type="button" class="pick-btn" data-pick-bundle="LA-03 15W — 4 шт (-15%) — 986 грн">
+            LA-03 15 Вт × 4
+            <strong>986 грн</strong>
+          </button>
+          <button type="button" class="pick-btn" data-pick-bundle="FAE-3920 20W — 4 шт (-15%) — 1 156 грн">
+            FAE-3920 20 Вт × 4
+            <strong>1 156 грн</strong>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="benefits-title">
+    <h2 class="section-title" id="benefits-title">Чому обирають наші аварійні LED лампи</h2>
+    <p class="section-sub">Без інверторів, павербанків на проводах та зайвого шуму.</p>
+    <div class="benefits-list">
+      <div class="benefit-card">
+        <div class="benefit-icon" aria-hidden="true">💡</div>
+        <div>
+          <h3>Стандартний цоколь E27</h3>
+          <p>Вкручується у будь-яку люстру, настінне бра або настільну лампу замість звичайної лампочки.</p>
+        </div>
+      </div>
+      <div class="benefit-card">
+        <div class="benefit-icon" aria-hidden="true">🔋</div>
+        <div>
+          <h3>Автономна робота при блекауті</h3>
+          <p>Коли є світло — працює від 220В та заряджається. При відключенні переходить на акумулятор.</p>
+        </div>
+      </div>
+      <div class="benefit-card">
+        <div class="benefit-icon" aria-hidden="true">⚡</div>
+        <div>
+          <h3>Дві моделі під різні кімнати</h3>
+          <p><strong>LA-03 (15 Вт)</strong> зі змінним Li-Ion акумулятором 18650 — ідеально в коридор чи спальню. <strong>FAE-3920 (20 Вт)</strong> з ємністю 5000 мА·год і яскравим світлом 6500K (до 6–8 год) — для кухні та вітальні.</p>
+        </div>
+      </div>
+      <div class="benefit-card">
+        <div class="benefit-icon" aria-hidden="true">🏠</div>
+        <div>
+          <h3>Широкий матовий розсіювач</h3>
+          <p>Рівномірно освітлює приміщення без різких відблисків — зручно готувати, працювати та робити уроки.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="specs-title">
+    <h2 class="section-title" id="specs-title">Порівняння моделей: LA-03 vs FAE-3920</h2>
+    <p class="section-sub">Оберіть під свою площу або скомбінуйте обидві моделі в одному замовленні.</p>
+    <div class="table-wrap" role="region" aria-label="Характеристики моделей ламп" tabindex="0">
+      <table class="specs">
+        <thead>
+          <tr>
+            <th>Параметр</th>
+            <th>LA-03 (15 Вт)</th>
+            <th>FAE-3920 (20 Вт)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Потужність</th>
+            <td>15 Вт</td>
+            <td>20 Вт</td>
+          </tr>
+          <tr>
+            <th>Цоколь</th>
+            <td>E27</td>
+            <td>E27</td>
+          </tr>
+          <tr>
+            <th>Акумулятор</th>
+            <td>Змінний Li-Ion 18650</td>
+            <td>Вбудований 5000 мА·год</td>
+          </tr>
+          <tr>
+            <th>Живлення / Напруга</th>
+            <td>220 В / акумулятор</td>
+            <td>AC 85–265 V / акумулятор</td>
+          </tr>
+          <tr>
+            <th>Колір світіння</th>
+            <td>Білий, матовий розсіювач</td>
+            <td>6500K (холодне біле світло)</td>
+          </tr>
+          <tr>
+            <th>Автономність</th>
+            <td>Резервне освітлення</td>
+            <td>До 6–8 годин (залежить від режиму)</td>
+          </tr>
+          <tr>
+            <th>Ціна за 1 шт</th>
+            <td><strong>290 грн</strong></td>
+            <td><strong>340 грн</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="reviews-title">
+    <h2 class="section-title" id="reviews-title">Відгуки покупців</h2>
+    <p class="section-sub">Реальні враження замовників після тестування під час відключень.</p>
+    <div class="review-list">
+      <article class="review-card">
+        <div class="review-top">
+          <strong>Олена К. • м. Київ</strong>
+          <span class="stars" aria-label="Оцінка 5 з 5">★★★★★</span>
+        </div>
+        <p class="review-text">Взяли комплект 3 шт FAE-3920 20Вт зі знижкою 10%. Світить реально яскраво, кухня 14 м² освітлена повністю. Прийшло на наступний день Новою Поштою.</p>
+      </article>
+      <article class="review-card">
+        <div class="review-top">
+          <strong>Андрій М. • м. Дніпро</strong>
+          <span class="stars" aria-label="Оцінка 5 з 5">★★★★★</span>
+        </div>
+        <p class="review-text">Замовив 2 шт LA-03 15Вт у коридор та ванну + 2 шт 20Вт у кімнату. Сподобалося, що в 15Вт стоїть змінний 18650 — у мене якраз є запасні банки.</p>
+      </article>
+      <article class="review-card">
+        <div class="review-top">
+          <strong>Світлана Д. • м. Львів</strong>
+          <span class="stars" aria-label="Оцінка 5 з 5">★★★★★</span>
+        </div>
+        <p class="review-text">Без передоплати перевірили на пошті — все світить. Дуже виручає ввечері, коли вимикають світло на 4–5 годин.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="delivery-title">
+    <h2 class="section-title" id="delivery-title">Як замовити?</h2>
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-num">1</span>
+        <h3>Заявка</h3>
+        <p>Залишаєте ім'я та номер телефону у формі нижче.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">2</span>
+        <h3>Дзвінок</h3>
+        <p>Менеджер уточнює кількість ламп (15Вт або 20Вт) та адресу доставки.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">3</span>
+        <h3>Відправка</h3>
+        <p>Відправляємо Новою Поштою протягом 1–2 днів без передоплати.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">4</span>
+        <h3>Отримання</h3>
+        <p>Оглядаєте товар у відділенні та оплачуєте при отриманні.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="order-section" id="order-form-section" aria-labelledby="order-title">
+    <div class="order-box">
+      <h2 class="section-title" id="order-title">Оформити замовлення зі знижкою</h2>
+      <p class="section-sub">Без передоплати. Оплата при отриманні на Новій Пошті.</p>
+
+      <form id="order-form" action="/1/order" method="post" aria-labelledby="order-title">
+        <input type="hidden" name="landing" value="1">
+
+        <div class="field">
+          <label for="order-name">Ваше ім'я <span aria-hidden="true">*</span></label>
+          <span id="name-hint" class="hint">Наприклад: Олександр</span>
+          <input
+            type="text"
+            id="order-name"
+            name="name"
+            required
+            minlength="2"
+            autocomplete="name"
+            enterkeyhint="next"
+            placeholder="Введіть ваше ім'я"
+            aria-describedby="name-hint"
+            data-error="name-error"
+          >
+          <div id="name-error" class="error-msg">Будь ласка, введіть ваше ім'я (мінімум 2 літери).</div>
+        </div>
+
+        <div class="field">
+          <label for="order-phone">Номер телефону <span aria-hidden="true">*</span></label>
+          <span id="phone-hint" class="hint">Український номер для підтвердження Новою Поштою</span>
+          <input
+            type="tel"
+            id="order-phone"
+            name="phone"
+            required
+            minlength="9"
+            inputmode="tel"
+            autocomplete="tel"
+            enterkeyhint="done"
+            placeholder="+38 (0__) ___-__-__"
+            aria-describedby="phone-hint"
+            data-error="phone-error"
+          >
+          <div id="phone-error" class="error-msg">Будь ласка, введіть коректний номер телефону.</div>
+        </div>
+
+        <fieldset class="bundle-fieldset">
+          <legend>Оберіть модель або комплект (за бажанням)</legend>
+          <p class="legend-note">Можна залишити порожнім — менеджер допоможе підібрати комплект телефоном.</p>
+          <div class="radio-list">
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="LA-03 15W — 1 шт — 290 грн">
+              <span class="radio-meta"><span>LA-03 15 Вт (18650) — 1 шт</span><span class="radio-price">290 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="FAE-3920 20W — 1 шт — 340 грн">
+              <span class="radio-meta"><span>FAE-3920 20 Вт (5000 mAh) — 1 шт</span><span class="radio-price">340 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="LA-03 15W — 2 шт (-5%) — 551 грн">
+              <span class="radio-meta"><span>Комплект 2 шт LA-03 15 Вт (-5%)</span><span class="radio-price">551 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="FAE-3920 20W — 2 шт (-5%) — 646 грн">
+              <span class="radio-meta"><span>Комплект 2 шт FAE-3920 20 Вт (-5%)</span><span class="radio-price">646 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="LA-03 15W — 3 шт (-10%) — 783 грн">
+              <span class="radio-meta"><span>🔥 3 шт LA-03 15 Вт (-10%)</span><span class="radio-price">783 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="FAE-3920 20W — 3 шт (-10%) — 918 грн">
+              <span class="radio-meta"><span>🔥 3 шт FAE-3920 20 Вт (-10%)</span><span class="radio-price">918 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="LA-03 15W — 4 шт (-15%) — 986 грн">
+              <span class="radio-meta"><span>4 шт LA-03 15 Вт (-15%)</span><span class="radio-price">986 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="FAE-3920 20W — 4 шт (-15%) — 1 156 грн">
+              <span class="radio-meta"><span>4 шт FAE-3920 20 Вт (-15%)</span><span class="radio-price">1 156 грн</span></span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="bundle" value="Мікс 2x15W + 2x20W (-15%) — 1 071 грн">
+              <span class="radio-meta"><span>Мікс 2×15Вт + 2×20Вт (-15%)</span><span class="radio-price">1 071 грн</span></span>
+            </label>
+          </div>
+          <button type="button" id="clear-bundle-btn" class="clear-choice-btn">Не вибирати зараз (очистити)</button>
+        </fieldset>
+
+        <button type="submit" id="submit-btn" class="cta-btn">Оформити замовлення</button>
+
+        <div id="order-error" class="order-error" role="alert"></div>
+        <div id="order-success" class="order-success" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>Графік роботи: Пн–Нд 09:00 – 21:00 • Відправка по всій Україні Новою Поштою</p>
+    <p style="margin-top:4px; color:#94a3b8;">Оплата після перевірки у відділенні • Обмін та повернення 14 днів</p>
+    <details>
+      <summary>Політика конфіденційності та умови повернення</summary>
+      <p style="margin-top:6px;">Персональні дані (ім'я та номер телефону) використовуються виключно для оформлення та доставки замовлення службою «Нова Пошта» згідно із Законом України «Про захист персональних даних». Обмін і повернення товару належної якості можливі протягом 14 днів.</p>
+    </details>
+  </footer>
+</div>
+
+<div class="sticky-bar" id="sticky-bar">
+  <div class="sticky-price">
+    <span>Від <strong>290 грн</strong> (15Вт / 20Вт)</span>
+  </div>
+  <a class="sticky-cta" href="#order-form">Замовити зараз</a>
+</div>
+
+<script>
+(() => {
+  const models = {
+    la03: [
+      { src: "/1/assets/la03-hero.webp", alt: "Акумуляторна LED лампа LA-03 15 Вт E27" },
+      { src: "/1/assets/la03-2.webp", alt: "LA-03 15 Вт акумулятор 18650" },
+      { src: "/1/assets/la03-3.webp", alt: "LA-03 15 Вт при відключенні світла" },
+      { src: "/1/assets/la03-4.webp", alt: "LA-03 15 Вт комплектація" }
+    ],
+    fae3920: [
+      { src: "/1/assets/fae-hero.webp", alt: "Аварійна LED лампа FAE-3920 20 Вт 5000 мА·год" },
+      { src: "/1/assets/fae-2.webp", alt: "FAE-3920 20 Вт характеристики" },
+      { src: "/1/assets/fae-3.webp", alt: "FAE-3920 20 Вт 6500K світло" },
+      { src: "/1/assets/fae-4.webp", alt: "FAE-3920 20 Вт корпус" }
+    ]
+  };
+
+  const mainImg = document.getElementById("hero-main-img");
+  const thumbsRow = document.getElementById("thumbs-row");
+  const modelBtns = document.querySelectorAll("[data-model-tab]");
+
+  function setActiveThumb(idx) {
+    const btns = thumbsRow.querySelectorAll(".thumb-btn");
+    btns.forEach((btn, i) => btn.setAttribute("aria-current", i === idx ? "true" : "false"));
+  }
+
+  function switchModel(key) {
+    const items = models[key] || models.la03;
+    modelBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.modelTab === key ? "true" : "false"));
+    mainImg.src = items[0].src;
+    mainImg.alt = items[0].alt;
+    const btns = thumbsRow.querySelectorAll(".thumb-btn");
+    btns.forEach((btn, i) => {
+      const item = items[i] || items[0];
+      btn.dataset.src = item.src;
+      const img = btn.querySelector("img");
+      if (img) {
+        img.src = item.src;
+        img.alt = item.alt;
+      }
+    });
+    setActiveThumb(0);
+  }
+
+  modelBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchModel(btn.dataset.modelTab));
+  });
+
+  thumbsRow.addEventListener("click", (e) => {
+    const btn = e.target.closest(".thumb-btn");
+    if (!btn) return;
+    mainImg.src = btn.dataset.src;
+    const img = btn.querySelector("img");
+    if (img) mainImg.alt = img.alt;
+    const all = Array.from(thumbsRow.querySelectorAll(".thumb-btn"));
+    setActiveThumb(all.indexOf(btn));
+  });
+
+  document.querySelectorAll("[data-pick-bundle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetVal = btn.dataset.pickBundle;
+      const radio = Array.from(document.querySelectorAll('input[name="bundle"]')).find((r) => r.value === targetVal);
+      if (radio) radio.checked = true;
+      document.getElementById("order-form").scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  document.getElementById("clear-bundle-btn").addEventListener("click", () => {
+    document.querySelectorAll('input[name="bundle"]').forEach((r) => { r.checked = false; });
+  });
+
+  // Countdown to end of day
+  function updateCountdown() {
+    const now = new Date();
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 999);
+    let diff = Math.max(0, Math.floor((end - now) / 1000));
+    const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+    diff %= 3600;
+    const m = String(Math.floor(diff / 60)).padStart(2, "0");
+    const s = String(diff % 60).padStart(2, "0");
+    document.getElementById("t-hr").textContent = h;
+    document.getElementById("t-min").textContent = m;
+    document.getElementById("t-sec").textContent = s;
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // Sync ARIA & validation state cleanly after interaction
+  const linkError = (el, shown) => {
+    const errorId = el.dataset.error;
+    if (!errorId) return;
+    const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== errorId);
+    if (shown) ids.push(errorId);
+    if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+    else el.removeAttribute("aria-describedby");
+  };
+
+  const supportsUserInvalid = typeof CSS !== "undefined" && CSS.supports && CSS.supports("selector(:user-invalid)");
+  const dirty = new WeakSet();
+  const syncField = (el) => {
+    if (!el.matches?.("input[type='text'], input[type='tel']")) return;
+    const isInvalid = supportsUserInvalid ? el.matches(":user-invalid") : (dirty.has(el) && !el.validity.valid);
+    if (!supportsUserInvalid && dirty.has(el)) {
+      el.classList.toggle("user-invalid-fallback", !el.validity.valid);
+      el.classList.toggle("user-valid-fallback", el.validity.valid);
+    }
+    el.setAttribute("aria-invalid", isInvalid ? "true" : "false");
+    linkError(el, isInvalid);
+  };
+
+  const form = document.getElementById("order-form");
+  form.querySelectorAll("input[type='text'], input[type='tel']").forEach((el) => {
+    el.setAttribute("aria-invalid", "false");
+  });
+  form.addEventListener("blur", (e) => { dirty.add(e.target); syncField(e.target); }, true);
+  form.addEventListener("input", (e) => { if (e.target.hasAttribute("aria-invalid")) syncField(e.target); });
+  form.addEventListener("invalid", (e) => { dirty.add(e.target); syncField(e.target); }, true);
+
+  // Submit handler: allows blank radio selection without ever blocking user
+  const submitBtn = document.getElementById("submit-btn");
+  const errBox = document.getElementById("order-error");
+  const okBox = document.getElementById("order-success");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errBox.classList.remove("is-visible");
+    okBox.classList.remove("is-visible");
+
+    if (!form.reportValidity()) return;
+
+    const name = document.getElementById("order-name").value.trim();
+    const phone = document.getElementById("order-phone").value.trim();
+    const checked = form.querySelector('input[name="bundle"]:checked');
+    const bundle = checked ? checked.value : "";
+
+    submitBtn.disabled = true;
+    const origText = submitBtn.textContent;
+    submitBtn.textContent = "Відправка...";
+
+    try {
+      const resp = await fetch("/1/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "fetch" },
+        body: JSON.stringify({ landing: "1", name, phone, bundle })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.detail || "Не вдалося оформити замовлення.");
+      }
+      const bText = bundle ? `Обрано: <strong>${bundle.replace(/</g, "&lt;")}</strong><br>` : "";
+      okBox.innerHTML = `✅ <strong>Замовлення #${data.order_id} прийнято!</strong><br>${bText}Менеджер зв'яжеться з вами за номером <strong>${phone.replace(/</g, "&lt;")}</strong> найближчим часом.`;
+      okBox.classList.add("is-visible");
+      form.reset();
+    } catch (err) {
+      errBox.textContent = err.message || "Помилка з'єднання. Спробуйте ще раз.";
+      errBox.classList.add("is-visible");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
+    }
+  });
+
+  // Hide sticky bottom bar when order form is in viewport
+  const stickyBar = document.getElementById("sticky-bar");
+  const orderSection = document.getElementById("order-form-section");
+  if ("IntersectionObserver" in window && stickyBar && orderSection) {
+    const observer = new IntersectionObserver((entries) => {
+      stickyBar.classList.toggle("is-hidden", entries[0].isIntersecting);
+    }, { threshold: 0.15 });
+    observer.observe(orderSection);
+  }
+})();
+</script>
+</body>
+</html>

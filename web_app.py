@@ -1,4 +1,5 @@
 import csv
+import html
 import io
 import ipaddress
 import json
@@ -9,18 +10,18 @@ from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from cod_hunter import DeepCodHunter
 from config import CURATED_CATEGORIES, AnalyzedProductReport, Settings, TelegramDropOffer, get_httpx_proxy, get_settings
 from main import DEFAULT_EXTERNAL_BLOCKS, run_pipeline, run_super_parse
 from margin_calculator import calculate_cofounder_economics
-from notifier import export_reports, format_cod_sites_markdown, send_telegram_alert
+from notifier import export_reports, format_cod_sites_markdown, send_order_telegram_alert, send_telegram_alert
 from sourcing_engine import fetch_google_trends_rss, search_telegram_dropshipping
 from storage import (
     cleanup_cod_sites_junk,
@@ -29,12 +30,14 @@ from storage import (
     get_cod_catalog_stats,
     get_scan,
     list_cod_sites,
+    list_orders,
     list_scans,
     list_tg_channels,
     list_watchlist,
     list_yml_feeds,
     query_cod_catalog,
     remove_watchlist,
+    save_order,
     seed_default_channels,
     upsert_tg_channel,
     upsert_watchlist,
@@ -45,7 +48,11 @@ from yml_feed_manager import fetch_yml_feed_offers
 
 logger = logging.getLogger(__name__)
 
-STATIC_INDEX_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_INDEX_PATH = STATIC_DIR / "index.html"
+LANDING1_PATH = STATIC_DIR / "landing1.html"
+LANDING2_PATH = STATIC_DIR / "landing2.html"
+_LANDING_PREFIXES = ("/1", "/2")
 _ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/avif"}
 _OCTET_TYPES = {"binary/octet-stream", "application/octet-stream", ""}
 
@@ -69,7 +76,7 @@ _IMG_CACHE_MAX = 128
 
 
 class SpyPrefixMiddleware:
-    """ASGI middleware that strips an optional leading /spy mount prefix."""
+    """ASGI middleware normalizing /spy StripPrefix and Traefik X-Forwarded-Prefix (/1, /2)."""
 
     def __init__(self, asgi_app: Any, prefix: str = "/spy") -> None:
         self.asgi_app = asgi_app
@@ -78,7 +85,21 @@ class SpyPrefixMiddleware:
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
         if scope.get("type") in ("http", "websocket"):
             path = scope.get("path", "")
-            if path == self.prefix or path.startswith(self.prefix + "/"):
+            fwd_prefix = ""
+            for key, val in scope.get("headers") or ():
+                if key.lower() == b"x-forwarded-prefix":
+                    raw_fwd = val.decode("latin1").split(",")[0].strip().rstrip("/")
+                    if raw_fwd:
+                        fwd_prefix = raw_fwd
+                    break
+
+            if fwd_prefix in _LANDING_PREFIXES and not (path == fwd_prefix or path.startswith(fwd_prefix + "/")):
+                suffix = "" if path in ("", "/") else (path if path.startswith("/") else f"/{path}")
+                new_path = f"{fwd_prefix}{suffix}"
+                scope = dict(scope)
+                scope["path"] = new_path
+                scope["raw_path"] = new_path.encode("ascii", errors="ignore")
+            elif path == self.prefix or path.startswith(self.prefix + "/"):
                 new_path = path[len(self.prefix) :] or "/"
                 scope = dict(scope)
                 scope["path"] = new_path
@@ -428,6 +449,134 @@ def _validate_public_image_url(raw_url: str) -> str:
     return raw_url.strip()
 
 
+def _serve_landing_html(path: Path, title: str) -> HTMLResponse:
+    """Serve a mobile COD landing HTML file with a minimal fallback."""
+    if path.exists():
+        return HTMLResponse(path.read_text(encoding="utf-8"))
+    safe_title = html.escape(title)
+    return HTMLResponse(
+        f"<!DOCTYPE html><html lang='uk'><head><meta charset='utf-8'>"
+        f"<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>{safe_title}</title></head><body><h1>{safe_title}</h1></body></html>"
+    )
+
+
+async def _parse_order_payload(request: Request, default_landing: str) -> tuple[dict[str, str], bool]:
+    """Parse JSON or form-encoded COD order payload; return (fields, wants_json)."""
+    content_type = (request.headers.get("content-type") or "").lower()
+    accept = (request.headers.get("accept") or "").lower()
+    is_json_req = "application/json" in content_type
+    wants_json = is_json_req or "application/json" in accept or request.headers.get("x-requested-with") == "fetch"
+
+    raw_bytes = await request.body()
+    raw_text = raw_bytes.decode("utf-8", errors="replace").strip()
+    data: dict[str, Any] = {}
+    if raw_text:
+        if is_json_req or raw_text.startswith("{"):
+            try:
+                parsed = json.loads(raw_text)
+                if isinstance(parsed, dict):
+                    data = parsed
+            except json.JSONDecodeError as exc:
+                raise HTTPException(status_code=400, detail="Invalid JSON order payload") from exc
+        else:
+            qs = parse_qs(raw_text, keep_blank_values=True)
+            data = {k: (vals[0] if vals else "") for k, vals in qs.items()}
+
+    landing = str(data.get("landing") or default_landing or "").strip() or "1"
+    name = str(data.get("name") or "").strip()
+    phone = str(data.get("phone") or "").strip()
+    bundle = str(data.get("bundle") or "").strip()
+    return {"landing": landing, "name": name, "phone": phone, "bundle": bundle}, wants_json
+
+
+def _render_order_thank_you_html(order: dict[str, Any]) -> HTMLResponse:
+    """Render an accessible mobile Ukrainian confirmation page for raw form POSTs."""
+    landing = str(order.get("landing") or "1").strip()
+    back_href = f"/{html.escape(landing)}" if landing in ("1", "2") else "/"
+    name = html.escape(str(order.get("name") or ""))
+    phone = html.escape(str(order.get("phone") or ""))
+    bundle_val = str(order.get("bundle") or "").strip()
+    bundle_html = (
+        f"<p><strong>Вибраний варіант:</strong> {html.escape(bundle_val)}</p>"
+        if bundle_val
+        else "<p><strong>Комплектація:</strong> Уточнить менеджер під час дзвінка</p>"
+    )
+    order_id = html.escape(str(order.get("id") or ""))
+    return HTMLResponse(
+        f"""<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дякуємо за замовлення #{order_id}</title>
+<style>
+  body {{ font-family: system-ui, -apple-system, sans-serif; background: #f3f5f8; color: #111827; margin: 0; padding: 16px; display: flex; justify-content: center; }}
+  main {{ width: 100%; max-width: 480px; background: #ffffff; border-radius: 16px; padding: 24px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.08); margin-top: 24px; text-align: center; }}
+  .badge {{ display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 999px; background: #16a34a; color: #fff; font-size: 28px; margin-bottom: 12px; }}
+  h1 {{ font-size: 1.4rem; margin: 0 0 8px; }}
+  .card {{ text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin: 16px 0; line-height: 1.5; }}
+  a.btn {{ display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; background: #111827; color: #fff; text-decoration: none; border-radius: 12px; font-weight: 700; }}
+</style>
+</head>
+<body>
+<main>
+  <div class="badge" aria-hidden="true">✓</div>
+  <h1>Дякуємо, {name}!</h1>
+  <p>Ваше замовлення <strong>#{order_id}</strong> прийнято в обробку. Менеджер зв'яжеться з вами найближчим часом.</p>
+  <div class="card">
+    <p><strong>Телефон:</strong> {phone}</p>
+    {bundle_html}
+  </div>
+  <a class="btn" href="{back_href}">Повернутися на сторінку товару</a>
+</main>
+</body>
+</html>"""
+    )
+
+
+async def _process_order_request(request: Request, default_landing: str, state: AppState) -> Response:
+    """Validate, persist, and confirm a mobile COD landing order (allows blank bundle)."""
+    fields, wants_json = await _parse_order_payload(request, default_landing)
+    if not fields["name"] or not fields["phone"]:
+        detail = "Будь ласка, вкажіть ваше ім'я та номер телефону."
+        if wants_json:
+            return JSONResponse({"ok": False, "detail": detail}, status_code=400)
+        return HTMLResponse(
+            f"<!DOCTYPE html><html lang='uk'><head><meta charset='utf-8'>"
+            f"<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            f"<title>Помилка</title></head><body style='font-family:sans-serif;padding:24px;'>"
+            f"<p>{html.escape(detail)}</p><p><a href='javascript:history.back()'>Назад</a></p></body></html>",
+            status_code=400,
+        )
+
+    forwarded_for = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    client_ip = forwarded_for or (request.client.host if request.client else "")
+    user_agent = request.headers.get("user-agent") or ""
+
+    order = save_order(
+        state.settings.DB_PATH,
+        landing=fields["landing"],
+        name=fields["name"],
+        phone=fields["phone"],
+        bundle=fields["bundle"],
+        ip=client_ip,
+        user_agent=user_agent,
+    )
+    await send_order_telegram_alert(order, state.settings)
+
+    if wants_json:
+        return JSONResponse(
+            {
+                "ok": True,
+                "order_id": order["id"],
+                "order": order,
+                "message": "Дякуємо! Ваше замовлення прийнято. Менеджер зателефонує для підтвердження.",
+            }
+        )
+    return _render_order_thank_you_html(order)
+
+
 def create_app(
     output_dir: Optional[Path] = None,
     settings: Optional[Settings] = None,
@@ -447,6 +596,46 @@ def create_app(
             "<!DOCTYPE html><html><head><meta charset='utf-8'><title>TovarSpy</title></head>"
             "<body><h1>TovarSpy Dashboard</h1><p>UI static/index.html pending.</p></body></html>"
         )
+
+    @fastapi_app.get("/1", response_class=HTMLResponse)
+    @fastapi_app.get("/1/", response_class=HTMLResponse)
+    async def landing_one() -> HTMLResponse:
+        return _serve_landing_html(LANDING1_PATH, "Акумуляторні LED лампи E27")
+
+    @fastapi_app.get("/2", response_class=HTMLResponse)
+    @fastapi_app.get("/2/", response_class=HTMLResponse)
+    async def landing_two() -> HTMLResponse:
+        return _serve_landing_html(LANDING2_PATH, "Жилет з електропідігрівом 9 зон")
+
+    @fastapi_app.get("/{landing_id}/assets/{filename}")
+    async def landing_asset(landing_id: Literal["1", "2"], filename: str) -> FileResponse:
+        base_dir = (STATIC_DIR / "img" / f"l{landing_id}").resolve()
+        target = (base_dir / filename).resolve()
+        if not target.is_relative_to(base_dir) or not target.is_file():
+            raise HTTPException(status_code=404, detail="Asset not found")
+        mime_map = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+        return FileResponse(
+            target,
+            media_type=mime_map.get(target.suffix.lower()),
+            headers={"Cache-Control": "public, max-age=604800"},
+        )
+
+    @fastapi_app.post("/1/order")
+    async def submit_landing_one_order(request: Request) -> Response:
+        return await _process_order_request(request, "1", state)
+
+    @fastapi_app.post("/2/order")
+    async def submit_landing_two_order(request: Request) -> Response:
+        return await _process_order_request(request, "2", state)
+
+    @fastapi_app.post("/api/orders")
+    async def submit_api_order(request: Request) -> Response:
+        return await _process_order_request(request, "1", state)
+
+    @fastapi_app.get("/api/orders")
+    async def get_orders_list(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
+        orders = list_orders(state.settings.DB_PATH, limit=limit)
+        return {"orders": orders, "total": len(orders)}
 
     @fastapi_app.get("/api/health")
     @fastapi_app.get("/health")

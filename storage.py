@@ -78,6 +78,20 @@ CREATE TABLE IF NOT EXISTS cod_sites (
 
 CREATE INDEX IF NOT EXISTS idx_cod_sites_rank
     ON cod_sites (root_domain, cod_score DESC, ad_count DESC);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    landing TEXT NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    bundle TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT '',
+    user_agent TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_created_at
+    ON orders (created_at DESC, id DESC);
 """
 
 
@@ -901,3 +915,65 @@ def cleanup_cod_sites_junk(
         "mode": "delete" if delete else "mark_filtered_junk",
         "stats": get_cod_catalog_stats(target_db),
     }
+
+
+def save_order(
+    db_path: str | Path | None = None,
+    *,
+    landing: str,
+    name: str,
+    phone: str,
+    bundle: str = "",
+    ip: str = "",
+    user_agent: str = "",
+) -> dict[str, Any]:
+    """Persist a landing page COD order lead and return the created row."""
+    target_db = db_path or _DEFAULT_DB_PATH
+    init_db(target_db)
+    created_at = datetime.now(timezone.utc).isoformat()
+    clean_landing = str(landing or "").strip()
+    clean_name = str(name or "").strip()
+    clean_phone = str(phone or "").strip()
+    clean_bundle = str(bundle or "").strip()
+    clean_ip = str(ip or "").strip()[:120]
+    clean_ua = str(user_agent or "").strip()[:300]
+    with _connect(target_db) as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO orders (landing, name, phone, bundle, ip, user_agent, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (clean_landing, clean_name, clean_phone, clean_bundle, clean_ip, clean_ua, created_at),
+        )
+        order_id = int(cursor.lastrowid or 0)
+    return {
+        "id": order_id,
+        "landing": clean_landing,
+        "name": clean_name,
+        "phone": clean_phone,
+        "bundle": clean_bundle,
+        "ip": clean_ip,
+        "user_agent": clean_ua,
+        "created_at": created_at,
+    }
+
+
+def list_orders(
+    db_path: str | Path | None = None,
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Return recent landing page COD orders newest-first."""
+    target_db = db_path or _DEFAULT_DB_PATH
+    init_db(target_db)
+    safe_limit = max(1, min(int(limit), 1000))
+    with _connect(target_db) as conn:
+        rows = conn.execute(
+            """
+            SELECT id, landing, name, phone, bundle, ip, user_agent, created_at
+            FROM orders
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (safe_limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]

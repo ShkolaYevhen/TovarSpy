@@ -8,4 +8,6 @@ __pycache__/
 tests/
 .pytest_cache/
 exports/
+output/
+scripts/
 reports*/
