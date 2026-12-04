@@ -183,16 +183,37 @@
     gap: 10px;
     margin-bottom: 14px;
   }
+  button, a, label, input, .price-box, .tab-btn, .cta-btn, .pick-btn, .radio-card {
+    touch-action: manipulation;
+  }
+  #order-form-section {
+    scroll-margin-top: 10px;
+  }
   .price-box {
+    appearance: none;
+    width: 100%;
+    font: inherit;
+    color: inherit;
     background: var(--dark-card);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
     border-radius: 12px;
     padding: 11px 10px;
     text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
   }
+  .price-box:active { transform: scale(0.99); }
   .price-box.featured {
     border-color: #fb923c;
-    box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.45);
+    background: #2b1d17;
+  }
+  .field input.input-error {
+    border-color: var(--danger) !important;
+    background-color: #fef2f2 !important;
+  }
+  .field input.input-error + .error-msg {
+    display: block;
   }
   .price-box .m-name {
     font-size: 0.82rem;
@@ -717,18 +738,18 @@
     </div>
 
     <div class="dual-prices">
-      <div class="price-box">
+      <button type="button" class="price-box" data-price-view="vest" data-pick-bundle="Жилет 9 зон (OneSize) — 1 490 грн">
         <div class="m-name">Тільки жилет (OneSize)</div>
         <div class="m-spec">9 зон • 3 режими • USB</div>
         <div class="old-p">2 190 грн</div>
         <div class="new-p">1 490 грн</div>
-      </div>
-      <div class="price-box featured">
+      </button>
+      <button type="button" class="price-box featured" data-price-view="bundle" data-pick-bundle="Комплект: Жилет (OneSize) + Powerbank 40 000 mAh A17 — 2 690 грн">
         <div class="m-name">🔥 Жилет + Павербанк 40 000 mAh</div>
         <div class="m-spec">Модель A17 • LED-дисплей • 3 USB</div>
         <div class="old-p">3 890 грн</div>
         <div class="new-p">2 690 грн</div>
-      </div>
+      </button>
     </div>
 
     <div class="countdown-bar">
@@ -738,7 +759,7 @@
       </div>
     </div>
 
-    <a class="cta-btn" href="#order-form">Замовити зараз</a>
+    <a class="cta-btn" href="#order-form-section">Замовити зараз</a>
     <p class="cta-note">Оплата накладеним платежем • Без передоплати • Залишок: 11 шт</p>
   </header>
 
@@ -1001,11 +1022,34 @@
   <div class="sticky-price">
     <span>Жилет <strong>1 490 грн</strong> • Комплект 2 690 грн</span>
   </div>
-  <a class="sticky-cta" href="#order-form">Замовити</a>
+  <a class="sticky-cta" href="#order-form-section">Замовити</a>
 </div>
 
 <script>
 (() => {
+  const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "fbpixel"];
+  function loadAttribution() {
+    let stored = {};
+    try { stored = JSON.parse(sessionStorage.getItem("tovarspy_utm") || "{}") || {}; } catch (_) {}
+    const params = new URLSearchParams(window.location.search);
+    utmKeys.forEach((k) => {
+      const v = (params.get(k) || "").trim();
+      if (v) stored[k] = v.slice(0, 200);
+    });
+    try { sessionStorage.setItem("tovarspy_utm", JSON.stringify(stored)); } catch (_) {}
+    return stored;
+  }
+  const attribution = loadAttribution();
+  const hasPixel = /^\d{8,20}$/.test(attribution.fbpixel || "");
+  if (hasPixel) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    window.fbq("init", attribution.fbpixel);
+    window.fbq("track", "PageView");
+  }
+
   const views = {
     vest: [
       { src: "/2/assets/vest-hero.webp", alt: "Жилет з електропідігрівом 9 зон (OneSize)" },
@@ -1024,6 +1068,7 @@
   const mainImg = document.getElementById("hero-main-img");
   const thumbsRow = document.getElementById("thumbs-row");
   const viewBtns = document.querySelectorAll("[data-view-tab]");
+  const priceBoxes = document.querySelectorAll("[data-price-view]");
 
   function setActiveThumb(idx) {
     thumbsRow.querySelectorAll(".thumb-btn").forEach((btn, i) => {
@@ -1034,6 +1079,7 @@
   function switchView(key) {
     const items = views[key] || views.vest;
     viewBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.viewTab === key ? "true" : "false"));
+    priceBoxes.forEach((box) => box.classList.toggle("featured", box.dataset.priceView === key));
     mainImg.src = items[0].src;
     mainImg.alt = items[0].alt;
     const btns = thumbsRow.querySelectorAll(".thumb-btn");
@@ -1063,12 +1109,39 @@
     setActiveThumb(all.indexOf(btn));
   });
 
+  function scrollToForm() {
+    const sec = document.getElementById("order-form-section") || document.getElementById("order-form");
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.querySelectorAll('a[href="#order-form-section"]').forEach((link) => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      scrollToForm();
+    });
+  });
+
   document.querySelectorAll("[data-pick-bundle]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.dataset.priceView) switchView(btn.dataset.priceView);
       const targetVal = btn.dataset.pickBundle;
       const radio = Array.from(document.querySelectorAll('input[name="bundle"]')).find((r) => r.value === targetVal);
       if (radio) radio.checked = true;
-      document.getElementById("order-form").scrollIntoView({ behavior: "smooth" });
+      scrollToForm();
+    });
+  });
+
+  document.querySelectorAll(".radio-card").forEach((card) => {
+    const radio = card.querySelector('input[type="radio"]');
+    if (!radio) return;
+    card.addEventListener("pointerdown", () => {
+      radio.dataset.wasChecked = radio.checked ? "1" : "0";
+    });
+    radio.addEventListener("click", () => {
+      if (radio.dataset.wasChecked === "1") {
+        radio.checked = false;
+        radio.dataset.wasChecked = "0";
+      }
     });
   });
 
@@ -1103,24 +1176,26 @@
 
   const supportsUserInvalid = typeof CSS !== "undefined" && CSS.supports && CSS.supports("selector(:user-invalid)");
   const dirty = new WeakSet();
-  const syncField = (el) => {
+  const syncField = (el, forceShow = false) => {
     if (!el.matches?.("input[type='text'], input[type='tel']")) return;
-    const isInvalid = supportsUserInvalid ? el.matches(":user-invalid") : (dirty.has(el) && !el.validity.valid);
-    if (!supportsUserInvalid && dirty.has(el)) {
-      el.classList.toggle("user-invalid-fallback", !el.validity.valid);
-      el.classList.toggle("user-valid-fallback", el.validity.valid);
+    const valid = el.validity.valid;
+    const isInvalid = (forceShow || dirty.has(el)) ? !valid : (supportsUserInvalid && el.matches(":user-invalid"));
+    el.classList.toggle("input-error", isInvalid);
+    if (!supportsUserInvalid && (dirty.has(el) || forceShow)) {
+      el.classList.toggle("user-invalid-fallback", !valid);
+      el.classList.toggle("user-valid-fallback", valid);
     }
     el.setAttribute("aria-invalid", isInvalid ? "true" : "false");
     linkError(el, isInvalid);
   };
 
   const form = document.getElementById("order-form");
-  form.querySelectorAll("input[type='text'], input[type='tel']").forEach((el) => {
-    el.setAttribute("aria-invalid", "false");
-  });
+  form.noValidate = true;
+  const requiredFields = Array.from(form.querySelectorAll("input[type='text'], input[type='tel']"));
+  requiredFields.forEach((el) => el.setAttribute("aria-invalid", "false"));
   form.addEventListener("blur", (e) => { dirty.add(e.target); syncField(e.target); }, true);
   form.addEventListener("input", (e) => { if (e.target.hasAttribute("aria-invalid")) syncField(e.target); });
-  form.addEventListener("invalid", (e) => { dirty.add(e.target); syncField(e.target); }, true);
+  form.addEventListener("invalid", (e) => { dirty.add(e.target); syncField(e.target, true); }, true);
 
   const submitBtn = document.getElementById("submit-btn");
   const errBox = document.getElementById("order-error");
@@ -1131,7 +1206,22 @@
     errBox.classList.remove("is-visible");
     okBox.classList.remove("is-visible");
 
-    if (!form.reportValidity()) return;
+    let firstBad = null;
+    for (const el of requiredFields) {
+      el.value = el.value.trim();
+      if (!el.validity.valid) {
+        dirty.add(el);
+        syncField(el, true);
+        if (!firstBad) firstBad = el;
+      } else {
+        syncField(el, false);
+      }
+    }
+    if (firstBad) {
+      firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstBad.focus({ preventScroll: true });
+      return;
+    }
 
     const name = document.getElementById("order-name").value.trim();
     const phone = document.getElementById("order-phone").value.trim();
@@ -1146,16 +1236,25 @@
       const resp = await fetch("/2/order", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "fetch" },
-        body: JSON.stringify({ landing: "2", name, phone, bundle })
+        body: JSON.stringify({ landing: "2", name, phone, bundle, utm: attribution })
       });
       const data = await resp.json();
       if (!resp.ok || !data.ok) {
         throw new Error(data.detail || "Не вдалося оформити замовлення.");
       }
+      if (hasPixel && typeof window.fbq === "function") {
+        window.fbq("track", "Lead", { content_name: bundle || "Жилет 9 зон OneSize" });
+      }
       const bText = bundle ? `Обрано: <strong>${bundle.replace(/</g, "&lt;")}</strong><br>` : "";
       okBox.innerHTML = `✅ <strong>Замовлення #${data.order_id} прийнято!</strong><br>${bText}Менеджер зателефонує на <strong>${phone.replace(/</g, "&lt;")}</strong> найближчим часом.`;
       okBox.classList.add("is-visible");
       form.reset();
+      requiredFields.forEach((el) => {
+        el.classList.remove("input-error", "user-invalid-fallback", "user-valid-fallback");
+        el.setAttribute("aria-invalid", "false");
+        linkError(el, false);
+      });
+      okBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
       errBox.textContent = err.message || "Помилка з'єднання. Спробуйте ще раз.";
       errBox.classList.add("is-visible");
@@ -1167,11 +1266,18 @@
 
   const stickyBar = document.getElementById("sticky-bar");
   const orderSection = document.getElementById("order-form-section");
+  const footerEl = document.querySelector("footer.site-footer");
   if ("IntersectionObserver" in window && stickyBar && orderSection) {
+    const visibleTargets = new Set();
     const observer = new IntersectionObserver((entries) => {
-      stickyBar.classList.toggle("is-hidden", entries[0].isIntersecting);
-    }, { threshold: 0.15 });
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) visibleTargets.add(entry.target);
+        else visibleTargets.delete(entry.target);
+      });
+      stickyBar.classList.toggle("is-hidden", visibleTargets.size > 0);
+    }, { threshold: 0.01 });
     observer.observe(orderSection);
+    if (footerEl) observer.observe(footerEl);
   }
 })();
 </script>

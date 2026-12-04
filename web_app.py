@@ -21,7 +21,14 @@ from cod_hunter import DeepCodHunter
 from config import CURATED_CATEGORIES, AnalyzedProductReport, Settings, TelegramDropOffer, get_httpx_proxy, get_settings
 from main import DEFAULT_EXTERNAL_BLOCKS, run_pipeline, run_super_parse
 from margin_calculator import calculate_cofounder_economics
-from notifier import export_reports, format_cod_sites_markdown, send_order_telegram_alert, send_telegram_alert
+from notifier import (
+    export_reports,
+    format_cod_sites_markdown,
+    resolve_salesdrive_endpoint,
+    send_order_telegram_alert,
+    send_order_to_salesdrive,
+    send_telegram_alert,
+)
 from sourcing_engine import fetch_google_trends_rss, search_telegram_dropshipping
 from storage import (
     cleanup_cod_sites_junk,
@@ -39,6 +46,7 @@ from storage import (
     remove_watchlist,
     save_order,
     seed_default_channels,
+    update_order_crm_status,
     upsert_tg_channel,
     upsert_watchlist,
     upsert_yml_feed,
@@ -461,7 +469,7 @@ def _serve_landing_html(path: Path, title: str) -> HTMLResponse:
     )
 
 
-async def _parse_order_payload(request: Request, default_landing: str) -> tuple[dict[str, str], bool]:
+async def _parse_order_payload(request: Request, default_landing: str) -> tuple[dict[str, Any], bool]:
     """Parse JSON or form-encoded COD order payload; return (fields, wants_json)."""
     content_type = (request.headers.get("content-type") or "").lower()
     accept = (request.headers.get("accept") or "").lower()
@@ -487,7 +495,26 @@ async def _parse_order_payload(request: Request, default_landing: str) -> tuple[
     name = str(data.get("name") or "").strip()
     phone = str(data.get("phone") or "").strip()
     bundle = str(data.get("bundle") or "").strip()
-    return {"landing": landing, "name": name, "phone": phone, "bundle": bundle}, wants_json
+    utm_keys = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "fbpixel")
+    utm: dict[str, str] = {}
+    raw_utm = data.get("utm")
+    if isinstance(raw_utm, dict):
+        for k in utm_keys:
+            val = str(raw_utm.get(k) or "").strip()[:200]
+            if val:
+                utm[k] = val
+    for k in utm_keys:
+        if k not in utm:
+            val = str(data.get(k) or "").strip()[:200]
+            if val:
+                utm[k] = val
+    return {
+        "landing": landing,
+        "name": name,
+        "phone": phone,
+        "bundle": bundle,
+        "utm": utm,
+    }, wants_json
 
 
 def _render_order_thank_you_html(order: dict[str, Any]) -> HTMLResponse:
@@ -553,6 +580,8 @@ async def _process_order_request(request: Request, default_landing: str, state: 
     forwarded_for = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
     client_ip = forwarded_for or (request.client.host if request.client else "")
     user_agent = request.headers.get("user-agent") or ""
+    utm = fields.get("utm") or {}
+    utm_json = json.dumps(utm, ensure_ascii=False)
 
     order = save_order(
         state.settings.DB_PATH,
@@ -560,9 +589,24 @@ async def _process_order_request(request: Request, default_landing: str, state: 
         name=fields["name"],
         phone=fields["phone"],
         bundle=fields["bundle"],
+        utm_json=utm_json,
         ip=client_ip,
         user_agent=user_agent,
     )
+    try:
+        crm_res = await send_order_to_salesdrive(order, utm=utm, settings=state.settings)
+        update_order_crm_status(
+            state.settings.DB_PATH,
+            order["id"],
+            crm_status=crm_res.get("status", "skipped"),
+            crm_order_id=crm_res.get("crm_order_id", ""),
+            crm_error=crm_res.get("error", ""),
+        )
+        order["crm_status"] = crm_res.get("status", "skipped")
+        order["crm_order_id"] = crm_res.get("crm_order_id", "")
+    except Exception as exc:
+        logger.warning("SalesDrive sync error on order %s: %s", order.get("id"), exc)
+
     await send_order_telegram_alert(order, state.settings)
 
     if wants_json:
@@ -636,6 +680,15 @@ def create_app(
     async def get_orders_list(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
         orders = list_orders(state.settings.DB_PATH, limit=limit)
         return {"orders": orders, "total": len(orders)}
+
+    @fastapi_app.get("/api/crm/salesdrive/status")
+    async def salesdrive_status() -> dict[str, Any]:
+        ep = resolve_salesdrive_endpoint(state.settings)
+        return {
+            "configured": bool(ep and (state.settings.SALESDRIVE_API_KEY or "").strip()),
+            "endpoint": ep,
+            "sajt": (state.settings.SALESDRIVE_SAJT or "salmusart.com").strip(),
+        }
 
     @fastapi_app.get("/api/health")
     @fastapi_app.get("/health")

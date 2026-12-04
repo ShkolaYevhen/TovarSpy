@@ -185,16 +185,37 @@
     gap: 10px;
     margin-bottom: 14px;
   }
+  button, a, label, input, .price-box, .tab-btn, .cta-btn, .pick-btn, .radio-card {
+    touch-action: manipulation;
+  }
+  #order-form-section {
+    scroll-margin-top: 10px;
+  }
   .price-box {
+    appearance: none;
+    width: 100%;
+    font: inherit;
+    color: inherit;
     background: var(--navy-card);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
     border-radius: 12px;
     padding: 11px 12px;
     text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
   }
+  .price-box:active { transform: scale(0.99); }
   .price-box.featured {
     border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
+    background: #1c2c4d;
+  }
+  .field input.input-error {
+    border-color: var(--danger) !important;
+    background-color: #fef2f2 !important;
+  }
+  .field input.input-error + .error-msg {
+    display: block;
   }
   .price-box .m-name {
     font-size: 0.82rem;
@@ -718,18 +739,18 @@
     </div>
 
     <div class="dual-prices">
-      <div class="price-box">
+      <button type="button" class="price-box" data-price-model="la03" data-pick-bundle="LA-03 15W — 1 шт — 290 грн">
         <div class="m-name">Модель LA-03 (15 Вт)</div>
         <div class="m-spec">Цоколь E27 • Змінний 18650</div>
         <div class="old-p">450 грн</div>
         <div class="new-p">290 грн</div>
-      </div>
-      <div class="price-box featured">
+      </button>
+      <button type="button" class="price-box featured" data-price-model="fae3920" data-pick-bundle="FAE-3920 20W — 1 шт — 340 грн">
         <div class="m-name">Модель FAE-3920 (20 Вт)</div>
         <div class="m-spec">5000 mAh • 6500K • до 6–8 год</div>
         <div class="old-p">520 грн</div>
         <div class="new-p">340 грн</div>
-      </div>
+      </button>
     </div>
 
     <div class="countdown-bar">
@@ -739,7 +760,7 @@
       </div>
     </div>
 
-    <a class="cta-btn" href="#order-form">Замовити зі знижкою</a>
+    <a class="cta-btn" href="#order-form-section">Замовити зі знижкою</a>
     <p class="cta-note">Залишок за акційною ціною: 17 комплектів • Відправка сьогодні</p>
   </header>
 
@@ -1054,29 +1075,61 @@
   <div class="sticky-price">
     <span>Від <strong>290 грн</strong> (15Вт / 20Вт)</span>
   </div>
-  <a class="sticky-cta" href="#order-form">Замовити зараз</a>
+  <a class="sticky-cta" href="#order-form-section">Замовити зараз</a>
 </div>
 
 <script>
 (() => {
+  // Capture UTM & Meta Pixel parameters once and persist in sessionStorage
+  const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "fbpixel"];
+  function loadAttribution() {
+    let stored = {};
+    try { stored = JSON.parse(sessionStorage.getItem("tovarspy_utm") || "{}") || {}; } catch (_) {}
+    const params = new URLSearchParams(window.location.search);
+    utmKeys.forEach((k) => {
+      const v = (params.get(k) || "").trim();
+      if (v) stored[k] = v.slice(0, 200);
+    });
+    try { sessionStorage.setItem("tovarspy_utm", JSON.stringify(stored)); } catch (_) {}
+    return stored;
+  }
+  const attribution = loadAttribution();
+  const hasPixel = /^\d{8,20}$/.test(attribution.fbpixel || "");
+  if (hasPixel) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    window.fbq("init", attribution.fbpixel);
+    window.fbq("track", "PageView");
+  }
+
   const models = {
-    la03: [
-      { src: "/1/assets/la03-hero.webp", alt: "Акумуляторна LED лампа LA-03 15 Вт E27" },
-      { src: "/1/assets/la03-2.webp", alt: "LA-03 15 Вт акумулятор 18650" },
-      { src: "/1/assets/la03-3.webp", alt: "LA-03 15 Вт при відключенні світла" },
-      { src: "/1/assets/la03-4.webp", alt: "LA-03 15 Вт комплектація" }
-    ],
-    fae3920: [
-      { src: "/1/assets/fae-hero.webp", alt: "Аварійна LED лампа FAE-3920 20 Вт 5000 мА·год" },
-      { src: "/1/assets/fae-2.webp", alt: "FAE-3920 20 Вт характеристики" },
-      { src: "/1/assets/fae-3.webp", alt: "FAE-3920 20 Вт 6500K світло" },
-      { src: "/1/assets/fae-4.webp", alt: "FAE-3920 20 Вт корпус" }
-    ]
+    la03: {
+      badge: "Знижка -35% • 290 грн",
+      imgs: [
+        { src: "/1/assets/la03-hero.webp", alt: "Акумуляторна LED лампа LA-03 15 Вт E27" },
+        { src: "/1/assets/la03-2.webp", alt: "LA-03 15 Вт акумулятор 18650" },
+        { src: "/1/assets/la03-3.webp", alt: "LA-03 15 Вт при відключенні світла" },
+        { src: "/1/assets/la03-4.webp", alt: "LA-03 15 Вт комплектація" }
+      ]
+    },
+    fae3920: {
+      badge: "ХІТ 5000 mAh • 340 грн",
+      imgs: [
+        { src: "/1/assets/fae-hero.webp", alt: "Аварійна LED лампа FAE-3920 20 Вт 5000 мА·год" },
+        { src: "/1/assets/fae-2.webp", alt: "FAE-3920 20 Вт характеристики" },
+        { src: "/1/assets/fae-3.webp", alt: "FAE-3920 20 Вт 6500K світло" },
+        { src: "/1/assets/fae-4.webp", alt: "FAE-3920 20 Вт корпус" }
+      ]
+    }
   };
 
   const mainImg = document.getElementById("hero-main-img");
+  const heroBadge = document.getElementById("hero-badge");
   const thumbsRow = document.getElementById("thumbs-row");
   const modelBtns = document.querySelectorAll("[data-model-tab]");
+  const priceBoxes = document.querySelectorAll("[data-price-model]");
 
   function setActiveThumb(idx) {
     const btns = thumbsRow.querySelectorAll(".thumb-btn");
@@ -1084,8 +1137,11 @@
   }
 
   function switchModel(key) {
-    const items = models[key] || models.la03;
+    const cfg = models[key] || models.la03;
+    const items = cfg.imgs;
     modelBtns.forEach((b) => b.setAttribute("aria-pressed", b.dataset.modelTab === key ? "true" : "false"));
+    priceBoxes.forEach((box) => box.classList.toggle("featured", box.dataset.priceModel === key));
+    if (heroBadge) heroBadge.textContent = cfg.badge;
     mainImg.src = items[0].src;
     mainImg.alt = items[0].alt;
     const btns = thumbsRow.querySelectorAll(".thumb-btn");
@@ -1115,12 +1171,40 @@
     setActiveThumb(all.indexOf(btn));
   });
 
+  function scrollToForm() {
+    const sec = document.getElementById("order-form-section") || document.getElementById("order-form");
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.querySelectorAll('a[href="#order-form-section"]').forEach((link) => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      scrollToForm();
+    });
+  });
+
   document.querySelectorAll("[data-pick-bundle]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.dataset.priceModel) switchModel(btn.dataset.priceModel);
       const targetVal = btn.dataset.pickBundle;
       const radio = Array.from(document.querySelectorAll('input[name="bundle"]')).find((r) => r.value === targetVal);
       if (radio) radio.checked = true;
-      document.getElementById("order-form").scrollIntoView({ behavior: "smooth" });
+      scrollToForm();
+    });
+  });
+
+  // Allow clicking an already-selected optional radio card to uncheck it cleanly
+  document.querySelectorAll(".radio-card").forEach((card) => {
+    const radio = card.querySelector('input[type="radio"]');
+    if (!radio) return;
+    card.addEventListener("pointerdown", () => {
+      radio.dataset.wasChecked = radio.checked ? "1" : "0";
+    });
+    radio.addEventListener("click", () => {
+      if (radio.dataset.wasChecked === "1") {
+        radio.checked = false;
+        radio.dataset.wasChecked = "0";
+      }
     });
   });
 
@@ -1157,24 +1241,28 @@
 
   const supportsUserInvalid = typeof CSS !== "undefined" && CSS.supports && CSS.supports("selector(:user-invalid)");
   const dirty = new WeakSet();
-  const syncField = (el) => {
+  const syncField = (el, forceShow = false) => {
     if (!el.matches?.("input[type='text'], input[type='tel']")) return;
-    const isInvalid = supportsUserInvalid ? el.matches(":user-invalid") : (dirty.has(el) && !el.validity.valid);
-    if (!supportsUserInvalid && dirty.has(el)) {
-      el.classList.toggle("user-invalid-fallback", !el.validity.valid);
-      el.classList.toggle("user-valid-fallback", el.validity.valid);
+    const valid = el.validity.valid;
+    const isInvalid = (forceShow || dirty.has(el)) ? !valid : (supportsUserInvalid && el.matches(":user-invalid"));
+    el.classList.toggle("input-error", isInvalid);
+    if (!supportsUserInvalid && (dirty.has(el) || forceShow)) {
+      el.classList.toggle("user-invalid-fallback", !valid);
+      el.classList.toggle("user-valid-fallback", valid);
     }
     el.setAttribute("aria-invalid", isInvalid ? "true" : "false");
     linkError(el, isInvalid);
   };
 
   const form = document.getElementById("order-form");
-  form.querySelectorAll("input[type='text'], input[type='tel']").forEach((el) => {
-    el.setAttribute("aria-invalid", "false");
-  });
+  form.noValidate = true;
+  const requiredFields = Array.from(form.querySelectorAll("input[type='text'], input[type='tel']"));
+  requiredFields.forEach((el) => el.setAttribute("aria-invalid", "false"));
   form.addEventListener("blur", (e) => { dirty.add(e.target); syncField(e.target); }, true);
-  form.addEventListener("input", (e) => { if (e.target.hasAttribute("aria-invalid")) syncField(e.target); });
-  form.addEventListener("invalid", (e) => { dirty.add(e.target); syncField(e.target); }, true);
+  form.addEventListener("input", (e) => {
+    if (e.target.hasAttribute("aria-invalid")) syncField(e.target);
+  });
+  form.addEventListener("invalid", (e) => { dirty.add(e.target); syncField(e.target, true); }, true);
 
   // Submit handler: allows blank radio selection without ever blocking user
   const submitBtn = document.getElementById("submit-btn");
@@ -1186,7 +1274,22 @@
     errBox.classList.remove("is-visible");
     okBox.classList.remove("is-visible");
 
-    if (!form.reportValidity()) return;
+    let firstBad = null;
+    for (const el of requiredFields) {
+      el.value = el.value.trim();
+      if (!el.validity.valid) {
+        dirty.add(el);
+        syncField(el, true);
+        if (!firstBad) firstBad = el;
+      } else {
+        syncField(el, false);
+      }
+    }
+    if (firstBad) {
+      firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstBad.focus({ preventScroll: true });
+      return;
+    }
 
     const name = document.getElementById("order-name").value.trim();
     const phone = document.getElementById("order-phone").value.trim();
@@ -1201,16 +1304,25 @@
       const resp = await fetch("/1/order", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Requested-With": "fetch" },
-        body: JSON.stringify({ landing: "1", name, phone, bundle })
+        body: JSON.stringify({ landing: "1", name, phone, bundle, utm: attribution })
       });
       const data = await resp.json();
       if (!resp.ok || !data.ok) {
         throw new Error(data.detail || "Не вдалося оформити замовлення.");
       }
+      if (hasPixel && typeof window.fbq === "function") {
+        window.fbq("track", "Lead", { content_name: bundle || "LED E27 (уточнити)" });
+      }
       const bText = bundle ? `Обрано: <strong>${bundle.replace(/</g, "&lt;")}</strong><br>` : "";
       okBox.innerHTML = `✅ <strong>Замовлення #${data.order_id} прийнято!</strong><br>${bText}Менеджер зв'яжеться з вами за номером <strong>${phone.replace(/</g, "&lt;")}</strong> найближчим часом.`;
       okBox.classList.add("is-visible");
       form.reset();
+      requiredFields.forEach((el) => {
+        el.classList.remove("input-error", "user-invalid-fallback", "user-valid-fallback");
+        el.setAttribute("aria-invalid", "false");
+        linkError(el, false);
+      });
+      okBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
       errBox.textContent = err.message || "Помилка з'єднання. Спробуйте ще раз.";
       errBox.classList.add("is-visible");
@@ -1220,14 +1332,21 @@
     }
   });
 
-  // Hide sticky bottom bar when order form is in viewport
+  // Hide sticky bottom bar when order form or footer is visible
   const stickyBar = document.getElementById("sticky-bar");
   const orderSection = document.getElementById("order-form-section");
+  const footerEl = document.querySelector("footer.site-footer");
   if ("IntersectionObserver" in window && stickyBar && orderSection) {
+    const visibleTargets = new Set();
     const observer = new IntersectionObserver((entries) => {
-      stickyBar.classList.toggle("is-hidden", entries[0].isIntersecting);
-    }, { threshold: 0.15 });
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) visibleTargets.add(entry.target);
+        else visibleTargets.delete(entry.target);
+      });
+      stickyBar.classList.toggle("is-hidden", visibleTargets.size > 0);
+    }, { threshold: 0.01 });
     observer.observe(orderSection);
+    if (footerEl) observer.observe(footerEl);
   }
 })();
 </script>

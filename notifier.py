@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pandas as pd
 import telegram
 
@@ -286,6 +287,198 @@ def export_reports(
     return {"csv": str(csv_path), "json": str(json_path), "md": str(md_path)}
 
 
+def resolve_salesdrive_endpoint(cfg: Settings) -> str:
+    """Resolve the SalesDrive /handler/ URL from SALESDRIVE_ENDPOINT or SALESDRIVE_DOMAIN."""
+    raw_ep = (cfg.SALESDRIVE_ENDPOINT or "").strip()
+    if raw_ep:
+        if "://" not in raw_ep:
+            raw_ep = f"https://{raw_ep}"
+        trimmed = raw_ep.rstrip("/")
+        if trimmed.endswith(".salesdrive.me"):
+            return f"{trimmed}/handler/"
+        return raw_ep
+
+    raw_dom = (cfg.SALESDRIVE_DOMAIN or "").strip()
+    if not raw_dom:
+        return ""
+    clean_dom = re.sub(r"^https?://", "", raw_dom, flags=re.IGNORECASE).split("/")[0]
+    clean_dom = re.sub(r"\.salesdrive\.me$", "", clean_dom, flags=re.IGNORECASE).strip()
+    if not clean_dom:
+        return ""
+    return f"https://{clean_dom}.salesdrive.me/handler/"
+
+
+_SET_TOTALS_L1: dict[tuple[str, int], float] = {
+    ("la03", 1): 290.0,
+    ("la03", 2): 551.0,
+    ("la03", 3): 783.0,
+    ("la03", 4): 986.0,
+    ("fae3920", 1): 340.0,
+    ("fae3920", 2): 646.0,
+    ("fae3920", 3): 918.0,
+    ("fae3920", 4): 1156.0,
+}
+
+
+def parse_bundle_products(landing: str, bundle: str, cfg: Settings) -> list[dict[str, Any]]:
+    """Map landing id and selected bundle text into SalesDrive line-item dictionaries."""
+    clean_landing = str(landing or "").strip()
+    clean_bundle = str(bundle or "").strip()
+    lower = clean_bundle.lower()
+
+    if clean_landing == "2":
+        if "powerbank" in lower or "a17" in lower or "2 690" in lower or "2690" in lower:
+            return [
+                {
+                    "id": cfg.SALESDRIVE_PRODUCT_VEST,
+                    "name": "Жилет з електропідігрівом 9 зон (OneSize)",
+                    "costPerItem": 1490.0,
+                    "amount": 1,
+                },
+                {
+                    "id": cfg.SALESDRIVE_PRODUCT_POWERBANK_A17,
+                    "name": "Павербанк A17 40 000 mAh LED дисплей",
+                    "costPerItem": 1200.0,
+                    "amount": 1,
+                },
+            ]
+        fallback_name = (
+            "Жилет з електропідігрівом 9 зон (OneSize)"
+            if clean_bundle
+            else "Жилет з електропідігрівом 9 зон OneSize (уточнити чи з Powerbank)"
+        )
+        return [
+            {
+                "id": cfg.SALESDRIVE_PRODUCT_VEST,
+                "name": fallback_name,
+                "costPerItem": 1490.0,
+                "amount": 1,
+            }
+        ]
+
+    # Landing 1: Emergency E27 LED Lamps
+    if "мікс" in lower or ("2x15w" in lower and "2x20w" in lower) or ("2×15" in lower and "2×20" in lower):
+        return [
+            {
+                "id": cfg.SALESDRIVE_PRODUCT_LA03,
+                "name": "Акумуляторна LED лампа LA-03 15Вт E27 (-15%)",
+                "costPerItem": 246.5,
+                "amount": 2,
+            },
+            {
+                "id": cfg.SALESDRIVE_PRODUCT_FAE3920,
+                "name": "Аварійна LED лампа FAE-3920 20Вт 5000mAh (-15%)",
+                "costPerItem": 289.0,
+                "amount": 2,
+            },
+        ]
+
+    if not clean_bundle:
+        return [
+            {
+                "id": cfg.SALESDRIVE_PRODUCT_LA03,
+                "name": "Акумуляторні LED лампи E27 (уточнити модель/кількість)",
+                "costPerItem": 290.0,
+                "amount": 1,
+            }
+        ]
+
+    is_fae = "fae-3920" in lower or "20w" in lower or "20 вт" in lower
+    model_key = "fae3920" if is_fae else "la03"
+    pid = cfg.SALESDRIVE_PRODUCT_FAE3920 if is_fae else cfg.SALESDRIVE_PRODUCT_LA03
+    pname = (
+        "Аварійна LED лампа FAE-3920 20Вт 5000mAh E27"
+        if is_fae
+        else "Акумуляторна LED лампа LA-03 15Вт E27"
+    )
+    qty_match = re.search(r"(\d+)\s*шт", lower)
+    amount = max(1, int(qty_match.group(1))) if qty_match else 1
+    if (model_key, amount) in _SET_TOTALS_L1:
+        unit_cost = round(_SET_TOTALS_L1[(model_key, amount)] / amount, 2)
+    else:
+        base = 340.0 if is_fae else 290.0
+        discount = 0.85 if amount >= 4 else (0.90 if amount == 3 else (0.95 if amount == 2 else 1.0))
+        unit_cost = round(base * discount, 2)
+    return [
+        {
+            "id": pid,
+            "name": pname,
+            "costPerItem": unit_cost,
+            "amount": amount,
+        }
+    ]
+
+
+async def send_order_to_salesdrive(
+    order: dict[str, Any],
+    utm: dict[str, str] | None = None,
+    settings: Settings | None = None,
+) -> dict[str, str]:
+    """Send a landing page COD order to SalesDrive.ua /handler/ API safely."""
+    active_settings = settings or get_settings()
+    endpoint = resolve_salesdrive_endpoint(active_settings)
+    api_key = (active_settings.SALESDRIVE_API_KEY or "").strip()
+    if not endpoint or not api_key:
+        return {"status": "skipped", "crm_order_id": "", "error": ""}
+
+    clean_utm = {k: str(v).strip() for k, v in (utm or {}).items() if str(v or "").strip()}
+    landing = str(order.get("landing") or "1").strip()
+    bundle = str(order.get("bundle") or "").strip()
+    products = parse_bundle_products(landing, bundle, active_settings)
+
+    comment_parts = [f"Лендінг /{landing}"]
+    comment_parts.append(f"Комплект: {bundle}" if bundle else "Комплект не вибрано — уточнити при дзвінку")
+    if clean_utm.get("fbclid"):
+        comment_parts.append(f"fbclid={clean_utm['fbclid']}")
+
+    sajt_host = (active_settings.SALESDRIVE_SAJT or "salmusart.com").strip().rstrip("/")
+    payload: dict[str, Any] = {
+        "form": api_key,
+        "getResultData": 1,
+        "fName": str(order.get("name") or "").strip(),
+        "phone": str(order.get("phone") or "").strip(),
+        "products": products,
+        "comment": " | ".join(comment_parts),
+        "sajt": f"{sajt_host}/{landing}",
+        "externalId": str(order.get("id") or ""),
+    }
+    for src_key, sd_key in (
+        ("utm_source", "prodex24source"),
+        ("utm_medium", "prodex24medium"),
+        ("utm_campaign", "prodex24campaign"),
+        ("utm_content", "prodex24content"),
+        ("utm_term", "prodex24term"),
+    ):
+        if clean_utm.get(src_key):
+            payload[sd_key] = clean_utm[src_key]
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                endpoint,
+                json=payload,
+                headers={
+                    "Form-Api-Key": api_key,
+                    "Content-Type": "application/json",
+                },
+            )
+        resp.raise_for_status()
+        body = resp.json() if resp.content else {}
+        if isinstance(body, dict) and body.get("success") is False:
+            err_msg = str(body.get("message") or body.get("error") or "SalesDrive returned success=false")[:300]
+            logger.warning("SalesDrive rejected order %s: %s", order.get("id"), err_msg)
+            return {"status": "error", "crm_order_id": "", "error": err_msg}
+
+        data_obj = body.get("data") if isinstance(body, dict) else {}
+        crm_id = ""
+        if isinstance(data_obj, dict) and data_obj.get("orderId") is not None:
+            crm_id = str(data_obj["orderId"])
+        return {"status": "sent", "crm_order_id": crm_id, "error": ""}
+    except Exception as exc:
+        logger.warning("Failed to send order %s to SalesDrive: %s", order.get("id"), exc)
+        return {"status": "error", "crm_order_id": "", "error": str(exc)[:300]}
+
+
 async def send_order_telegram_alert(
     order: dict[str, Any],
     settings: Settings | None = None,
@@ -303,11 +496,23 @@ async def send_order_telegram_alert(
     order_id = html.escape(str(order.get("id") or ""))
     created_at = html.escape(str(order.get("created_at") or ""))
 
+    utm_line = ""
+    raw_utm = order.get("utm_json")
+    if raw_utm:
+        try:
+            parsed_utm = json.loads(raw_utm) if isinstance(raw_utm, str) else raw_utm
+            if isinstance(parsed_utm, dict):
+                pairs = [f"{k}={v}" for k, v in parsed_utm.items() if v]
+                if pairs:
+                    utm_line = f"\n🏷 <b>UTM:</b> <code>{html.escape(', '.join(pairs)[:220])}</code>"
+        except Exception:
+            pass
+
     message = (
         f"🛒 <b>Нове замовлення #{order_id}</b> (<code>/{landing_label}</code>)\n"
         f"👤 <b>Ім'я:</b> {name_label}\n"
         f"📞 <b>Телефон:</b> <code>{phone_label}</code>\n"
-        f"📦 <b>Комплект:</b> {bundle_label}\n"
+        f"📦 <b>Комплект:</b> {bundle_label}{utm_line}\n"
         f"🕒 {created_at}"
     )
 

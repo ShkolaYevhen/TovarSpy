@@ -101,6 +101,14 @@ class Settings(BaseSettings):
     RAPIDAPI_1688_HOST: str = "1688-datahub.p.rapidapi.com"
     TELEGRAM_BOT_TOKEN: Optional[str] = None
     TELEGRAM_CHAT_ID: Optional[str] = None
+    SALESDRIVE_DOMAIN: str = ""
+    SALESDRIVE_ENDPOINT: str = ""
+    SALESDRIVE_API_KEY: str = ""
+    SALESDRIVE_PRODUCT_LA03: str = "LA-03"
+    SALESDRIVE_PRODUCT_FAE3920: str = "FAE-3920"
+    SALESDRIVE_PRODUCT_VEST: str = "VEST"
+    SALESDRIVE_PRODUCT_POWERBANK_A17: str = "PB-A17"
+    SALESDRIVE_SAJT: str = "salmusart.com"
     SKIP_CHINA_SOURCING: bool = True
 
     # Ad filtering thresholds

@@ -85,6 +85,10 @@ CREATE TABLE IF NOT EXISTS orders (
     name TEXT NOT NULL,
     phone TEXT NOT NULL,
     bundle TEXT NOT NULL DEFAULT '',
+    utm_json TEXT NOT NULL DEFAULT '{}',
+    crm_status TEXT NOT NULL DEFAULT 'skipped',
+    crm_order_id TEXT NOT NULL DEFAULT '',
+    crm_error TEXT NOT NULL DEFAULT '',
     ip TEXT NOT NULL DEFAULT '',
     user_agent TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
@@ -93,6 +97,13 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_created_at
     ON orders (created_at DESC, id DESC);
 """
+
+_ORDERS_EXTRA_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("utm_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ("crm_status", "TEXT NOT NULL DEFAULT 'skipped'"),
+    ("crm_order_id", "TEXT NOT NULL DEFAULT ''"),
+    ("crm_error", "TEXT NOT NULL DEFAULT ''"),
+)
 
 
 @contextmanager
@@ -112,9 +123,16 @@ def _connect(db_path: str | Path) -> Iterator[sqlite3.Connection]:
 
 
 def init_db(db_path: str | Path) -> None:
-    """Create SQLite tables if they do not exist."""
+    """Create SQLite tables if they do not exist and migrate missing order columns."""
     with _connect(db_path) as conn:
         conn.executescript(_SCHEMA_SQL)
+        existing_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(orders)").fetchall()
+        }
+        for col_name, col_def in _ORDERS_EXTRA_COLUMNS:
+            if col_name not in existing_cols:
+                conn.execute(f"ALTER TABLE orders ADD COLUMN {col_name} {col_def}")
 
 
 def normalize_tg_handle(raw: str) -> str:
@@ -924,6 +942,7 @@ def save_order(
     name: str,
     phone: str,
     bundle: str = "",
+    utm_json: str = "{}",
     ip: str = "",
     user_agent: str = "",
 ) -> dict[str, Any]:
@@ -935,15 +954,16 @@ def save_order(
     clean_name = str(name or "").strip()
     clean_phone = str(phone or "").strip()
     clean_bundle = str(bundle or "").strip()
+    clean_utm = str(utm_json or "{}").strip() or "{}"
     clean_ip = str(ip or "").strip()[:120]
     clean_ua = str(user_agent or "").strip()[:300]
     with _connect(target_db) as conn:
         cursor = conn.execute(
             """
-            INSERT INTO orders (landing, name, phone, bundle, ip, user_agent, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO orders (landing, name, phone, bundle, utm_json, ip, user_agent, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (clean_landing, clean_name, clean_phone, clean_bundle, clean_ip, clean_ua, created_at),
+            (clean_landing, clean_name, clean_phone, clean_bundle, clean_utm, clean_ip, clean_ua, created_at),
         )
         order_id = int(cursor.lastrowid or 0)
     return {
@@ -952,10 +972,42 @@ def save_order(
         "name": clean_name,
         "phone": clean_phone,
         "bundle": clean_bundle,
+        "utm_json": clean_utm,
+        "crm_status": "skipped",
+        "crm_order_id": "",
+        "crm_error": "",
         "ip": clean_ip,
         "user_agent": clean_ua,
         "created_at": created_at,
     }
+
+
+def update_order_crm_status(
+    db_path: str | Path | None = None,
+    order_id: int = 0,
+    crm_status: str = "skipped",
+    crm_order_id: str = "",
+    crm_error: str = "",
+) -> None:
+    """Update CRM sync status fields for an existing COD order."""
+    if not order_id:
+        return
+    target_db = db_path or _DEFAULT_DB_PATH
+    init_db(target_db)
+    with _connect(target_db) as conn:
+        conn.execute(
+            """
+            UPDATE orders
+            SET crm_status = ?, crm_order_id = ?, crm_error = ?
+            WHERE id = ?
+            """,
+            (
+                str(crm_status or "skipped").strip()[:32],
+                str(crm_order_id or "").strip()[:120],
+                str(crm_error or "").strip()[:400],
+                int(order_id),
+            ),
+        )
 
 
 def list_orders(
@@ -969,7 +1021,7 @@ def list_orders(
     with _connect(target_db) as conn:
         rows = conn.execute(
             """
-            SELECT id, landing, name, phone, bundle, ip, user_agent, created_at
+            SELECT id, landing, name, phone, bundle, utm_json, crm_status, crm_order_id, crm_error, ip, user_agent, created_at
             FROM orders
             ORDER BY id DESC
             LIMIT ?
